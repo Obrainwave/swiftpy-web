@@ -31,8 +31,17 @@ class BlogController:
     async def create_category(
         self, request: Request, form: BlogCategoryCreateRequest, service: BlogCategoryService
     ) -> Response:
+        validated = await request.validate({
+            'name': 'required|str|max:255|unique:blog_categories,name',
+            'slug': 'required|str|max:255|unique:blog_categories,slug',
+            'parent_id': 'nullable|exists:blog_categories,id',
+            'is_active': 'required|bool',
+            'description': 'nullable|str|max:65535',
+            'sort_order': 'required|int|min:0',
+            'image': 'nullable|image|mimes:jpg,jpeg,png,gif|max:2048',
+        })
         category = await service.create_blog_category(
-            form.validated(), image=await request.file("image")
+            validated, image=await request.file("image")
         )
         return success("Blog category created successfully", category)
 

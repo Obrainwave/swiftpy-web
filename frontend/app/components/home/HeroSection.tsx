@@ -1,5 +1,4 @@
 import React from "react";
-import Image from "next/image";
 import { Button } from "../utils/Button";
 import { CodeBlock } from "../utils/CodeBlock";
 import { RocketIcon, BookIcon, ArrowRightIcon } from "../utils/Icons";
@@ -15,33 +14,20 @@ export function HeroSection() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           {/* Left Column: Headline & Action buttons */}
-          <div className="lg:col-span-7 flex flex-col items-start text-left space-y-6">
+          <div className="lg:col-span-7 min-w-0 flex flex-col items-start text-left space-y-6">
             {/* SwiftPY Brand Logo Header */}
             <div className="flex items-center">
-              <Image
-                src="/logos/red-black.png"
-                alt="SwiftPY"
-                width={260}
-                height={70}
-                priority
-                className="h-12 sm:h-16 w-auto object-contain dark:hidden"
-              />
-              <Image
-                src="/logos/red-white.png"
-                alt="SwiftPY"
-                width={260}
-                height={70}
-                priority
-                className="h-12 sm:h-16 w-auto object-contain hidden dark:block"
-              />
+              <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[1.12] bg-gradient-to-r from-white via-orange-100 to-amber-200 md:from-primary md:via-[#f03b05] md:to-secondary bg-clip-text text-transparent">
+                SwiftPY
+              </h1>
             </div>
 
             {/* Main Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight text-foreground leading-[1.12]">
+            <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight text-white md:text-foreground leading-[1.12]">
               The Modern Python{" "}
               <br className="hidden sm:inline" />
               Framework for{" "}
-              <span className="relative inline-block text-primary">
+              <span className="relative inline-block text-secondary md:text-primary">
                 Builders
                 {/* Curved underline flourish matching design */}
                 <svg
@@ -61,7 +47,7 @@ export function HeroSection() {
             </h1>
 
             {/* Sub-headline */}
-            <p className="max-w-xl text-base sm:text-lg text-foreground-muted font-normal leading-relaxed">
+            <p className="max-w-xl text-base sm:text-lg text-white/80 md:text-foreground-muted font-normal leading-relaxed">
               Fast. Powerful. Developer-Friendly. Build modern applications with confidence using SwiftPY.
             </p>
 
@@ -90,7 +76,7 @@ export function HeroSection() {
           </div>
 
           {/* Right Column: Code Editor Showcase */}
-          <div className="lg:col-span-5 w-full flex justify-center lg:justify-end">
+          <div className="lg:col-span-5 min-w-0 w-full flex justify-center lg:justify-end">
             <div className="w-full max-w-lg lg:max-w-none shadow-2xl shadow-orange-950/10 dark:shadow-black/60 rounded-2xl">
               <CodeBlock filename="main.py" />
             </div>

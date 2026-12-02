@@ -11,7 +11,7 @@ class BlogCommentRepository:
     """BlogCommentRepository data access repository."""
 
     def __init__(self) -> None:
-        self.model = BlogComment()
+        self.model = BlogComment
 
     async def get_blog_comment(self, comment_id: int) -> BlogComment | None:
         return await (

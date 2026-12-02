@@ -27,8 +27,8 @@ class AdminMiddleware(Middleware):
             )
             
         user = auth().user()
-        
-        if not user.is_admin:
+
+        if not bool(getattr(user, "is_admin", False)):
             raise HttpException(
                 status_code=403,
                 message="Forbidden: Administrator access required",

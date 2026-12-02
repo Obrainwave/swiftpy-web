@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import {
   DocsError,
+  DocsFieldError,
   DocsModal,
   DocsPageHeader,
   DocsPanel,
@@ -11,7 +12,8 @@ import {
   FormActions,
   inputClassName,
 } from "../components/DocsUi";
-import { useContents, useGroups, useVersions } from "../hooks";
+import { parseApiError } from "@/app/api/error";
+import { useAutoSlug, useContents, useGroups, useVersions } from "../hooks";
 import type { DocContent, DocContentPayload } from "../types/docs.type";
 import RichTextEditor from "@/app/components/editor/RichTextEditor";
 
@@ -46,6 +48,7 @@ export default function DocContentsPage() {
   const [formGroupId, setFormGroupId] = useState("");
   const [formContent, setFormContent] = useState("");
   const [formContentError, setFormContentError] = useState("");
+  const titleSlug = useAutoSlug();
 
   const filteredGroups =
     versionId === "all"
@@ -87,6 +90,7 @@ export default function DocContentsPage() {
     );
     setFormContent(content?.content ?? "");
     setFormContentError("");
+    titleSlug.reset(content?.title ?? "", content?.slug ?? "");
     createContent.reset();
     updateContent.reset();
     setModalOpen(true);
@@ -118,9 +122,17 @@ export default function DocContentsPage() {
     }
   };
 
+  const closeModal = () => {
+    setModalOpen(false);
+    createContent.reset();
+    updateContent.reset();
+  };
+
   const mutationError = createContent.error ?? updateContent.error;
-  const errorMessage =
-    error instanceof Error ? error.message : "Unable to load documentation contents.";
+  const parsedMutationError = mutationError
+    ? parseApiError(mutationError, "Unable to save the content.")
+    : null;
+  const fieldErrors = parsedMutationError?.fieldErrors ?? {};
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
@@ -150,31 +162,28 @@ export default function DocContentsPage() {
           Create a documentation group before adding content.
         </p>
       )}
-      {error && <DocsError message={errorMessage} />}
+      {error && (
+        <DocsError
+          error={error}
+          fallback="Unable to load documentation contents."
+        />
+      )}
       {groupsError && (
         <DocsError
-          message={
-            groupsError instanceof Error
-              ? groupsError.message
-              : "Unable to load documentation groups."
-          }
+          error={groupsError}
+          fallback="Unable to load documentation groups."
         />
       )}
       {versionsError && (
         <DocsError
-          message={
-            versionsError instanceof Error
-              ? versionsError.message
-              : "Unable to load documentation versions."
-          }
+          error={versionsError}
+          fallback="Unable to load documentation versions."
         />
-      )}
-      {mutationError && (
-        <DocsError message={mutationError.message || "Unable to save the content."} />
       )}
       {deleteContent.error && (
         <DocsError
-          message={deleteContent.error.message || "Unable to delete the content."}
+          error={deleteContent.error}
+          fallback="Unable to delete the content."
         />
       )}
 
@@ -326,9 +335,18 @@ export default function DocContentsPage() {
       {modalOpen && (
         <DocsModal
           title={editing ? "Edit content" : "Add content"}
-          onClose={() => setModalOpen(false)}
+          onClose={closeModal}
           wide
         >
+          {mutationError && (
+            <div className="px-5 pt-4">
+              <DocsError
+                error={mutationError}
+                fallback="Unable to save the content."
+                scrollIntoViewOnChange
+              />
+            </div>
+          )}
           <form onSubmit={submit} className="space-y-4 p-5">
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">Title</span>
@@ -336,9 +354,11 @@ export default function DocContentsPage() {
                 name="title"
                 required
                 minLength={5}
-                defaultValue={editing?.title ?? ""}
+                value={titleSlug.source}
+                onChange={(event) => titleSlug.handleSourceChange(event.target.value)}
                 className={inputClassName}
               />
+              <DocsFieldError message={fieldErrors.title} />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-1.5">
@@ -365,6 +385,7 @@ export default function DocContentsPage() {
                     </option>
                   ))}
                 </select>
+                <DocsFieldError message={fieldErrors.doc_version_id} />
               </label>
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium">Group</span>
@@ -380,41 +401,44 @@ export default function DocContentsPage() {
                     </option>
                   ))}
                 </select>
+                <DocsFieldError message={fieldErrors.doc_group_id} />
               </label>
             </div>
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">Slug</span>
               <input
                 name="slug"
-                defaultValue={editing?.slug ?? ""}
+                value={titleSlug.slug}
+                onChange={(event) => titleSlug.handleSlugChange(event.target.value)}
                 className={inputClassName}
                 placeholder="installation"
               />
+              <DocsFieldError message={fieldErrors.slug} />
             </label>
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium">Content</span>
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium">Content</span>
               <RichTextEditor
+                key={`content-body-${editing?.id ?? "new"}`}
                 value={formContent}
                 onChange={setFormContent}
                 placeholder="Write the documentation page content..."
               />
-              {formContentError && (
-                <p className="text-sm text-red-600 dark:text-red-400">
-                  {formContentError}
-                </p>
-              )}
-            </label>
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <input
-                type="checkbox"
-                name="is_active"
-                defaultChecked={editing?.is_active ?? true}
-                className="h-4 w-4 accent-primary"
-              />
-              Active
-            </label>
+              <DocsFieldError message={fieldErrors.content ?? (formContentError || undefined)} />
+            </div>
+            <div className="space-y-1">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  name="is_active"
+                  defaultChecked={editing?.is_active ?? true}
+                  className="h-4 w-4 accent-primary"
+                />
+                Active
+              </label>
+              <DocsFieldError message={fieldErrors.is_active} />
+            </div>
             <FormActions
-              onCancel={() => setModalOpen(false)}
+              onCancel={closeModal}
               pending={createContent.isPending || updateContent.isPending}
             />
           </form>

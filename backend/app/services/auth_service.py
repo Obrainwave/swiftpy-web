@@ -2,17 +2,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from swiftpy import Request, Response, verify_password_async
-from swiftpy import auth
-from app.repositories.user_repository import UserRepository
+from swiftpy import verify_password_async
 from swiftpy.auth import (
-    auth,
     AuthenticationError,
     JWTError,
     JWTIssuer,
-    TokenBlacklist,
-    require_jwt,
+    current_user_model,
 )
+
+from app.repositories.user_repository import UserRepository
 
 
 class AuthService:
@@ -25,7 +23,7 @@ class AuthService:
     async def login(self, email: str, password: str) -> dict[str, Any]:
         normalized_email = email.strip().lower()
         user = await self.users.find_by_email(normalized_email)
-        
+
         if not user:
             raise AuthenticationError("Incorrect email or password provided")
 
@@ -37,14 +35,7 @@ class AuthService:
 
         tokens = self.jwt.issue_token_pair(
             subject=user.id,
-            claims={
-                "email": user.email,
-                "is_admin": user.is_admin,
-            },
-            refresh_claims={
-                "email": user.email,
-                "is_admin": user.is_admin,
-            },
+            user=user,
         )
         return {
             **tokens,
@@ -53,29 +44,19 @@ class AuthService:
 
     async def refresh(self, refresh_token: str) -> dict[str, Any]:
         try:
-            # user = auth().user()
-
-            # user = await self.users.find_by_id(user.id())
-            # if user is None:
-            #     raise AuthenticationError("Invalid refresh token.")
-
-            # current_claims = {
-            #     "email": user.email,
-            #     "is_admin": user.is_admin,
-            # }
-            # tokens = await self.jwt.refresh_token_pair(
-            #     refresh_token,
-            #     claims=current_claims,
-            #     refresh_claims=current_claims,
-            #     rotate=True,
-            # )
-            tokens = await JWTIssuer.refresh_token_pair(refresh_token=refresh_token, rotate=True)
-    # return json_response(tokens)
-
-            return {
-                **tokens,
-                # "user": user.to_dict(),
-            }
+            tokens = await self.jwt.refresh_token_pair(
+                refresh_token=refresh_token,
+                rotate=True,
+            )
         except JWTError as exc:
             raise AuthenticationError("Invalid or expired refresh token.") from exc
+
+        user = current_user_model()
+        if user is None:
+            raise AuthenticationError("Invalid or expired refresh token.")
+
+        return {
+            **tokens,
+            "user": user.to_dict(),
+        }
         

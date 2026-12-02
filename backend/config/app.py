@@ -8,6 +8,6 @@ CONFIG = {
     "debug": env_bool("APP_DEBUG", False),
     "enable_benchmarks": env_bool("APP_ENABLE_BENCHMARKS", False),
     "key": env("APP_KEY", ""),
-    "url": env("APP_URL", "http://localhost:8000"),
+    "url": env("APP_URL", "http://localhost:8888"),
     "cipher": "AES-256-GCM",
 }

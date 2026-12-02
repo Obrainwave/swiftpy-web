@@ -18,6 +18,7 @@ class Doc(Model):
     title: str
     slug: str
     content: str
+    sort_order: int
     is_active: bool
     created_by: int | None
     created_at: datetime

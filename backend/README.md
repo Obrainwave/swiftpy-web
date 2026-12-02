@@ -81,3 +81,12 @@ Under `/v1/admin/blog`, each of `categories`, `posts`, and `comments` supports
 `GET /{resource}`, `GET /{resource}/{id}`, `POST /{resource}/create`,
 `PUT /{resource}/{id}/update`, and `DELETE /{resource}/{id}/delete`. These routes
 require an authenticated administrator.
+
+## Public blog routes
+
+The public blog API exposes active categories at `GET /v1/api/blog/categories`,
+published posts at `GET /v1/api/blog/posts`, and a published post at
+`GET /v1/api/blog/posts/{slug}`. The posts endpoint accepts `search` (a
+case-insensitive substring of the title, excerpt, tags, or content) and
+`category` (the category slug); filters can be combined. Only posts in active
+categories are returned, and author details are limited to the public name.

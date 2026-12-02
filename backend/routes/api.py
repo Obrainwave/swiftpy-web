@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+from app.http.controllers.doc_controller import DocController
+from app.http.controllers.blog_controller import BlogController
 from swiftpy.http.request import Request
 from swiftpy.http.response import Response, json_response
 from swiftpy.http.router import RouteGroup, Router
 
+from app.helpers.helpers import success
 from app.http.requests.auth_request import LoginRequest, RefreshRequest
 from app.services.auth_service import AuthService
-from app.helpers.helpers import success
+from app.services.doc_service import DocService
 
 router = Router(prefix="/v1/api")
 
@@ -15,6 +18,54 @@ router = Router(prefix="/v1/api")
 async def health_check(request: Request) -> Response:
     """Health check endpoint for container orchestrators and monitoring."""
     return json_response({"status": "ok", "app": "SwiftPY"})
+
+
+@router.get("/storage/{folder}/{filename}")
+async def public_storage_file(
+    folder: str, filename: str, service: DocService
+) -> Response:
+    """Serve allowed public uploaded assets such as doc group hero images."""
+    content, content_type = await service.read_public_upload(folder, filename)
+    return Response(
+        content=content,
+        status_code=200,
+        headers={
+            "Content-Type": content_type,
+            "Cache-Control": "public, max-age=3600",
+        },
+    )
+
+
+@router.get("/storage/blog_posts/thumbnails/{filename}")
+async def public_blog_thumbnail(filename: str, service: DocService) -> Response:
+    content, content_type = await service.read_public_upload("blog_posts/thumbnails", filename)
+    return Response(
+        content=content,
+        status_code=200,
+        headers={"Content-Type": content_type, "Cache-Control": "public, max-age=3600"},
+    )
+
+
+@router.group("/blog")
+def register_blog_routes(group: RouteGroup) -> None:
+    group.get("/categories", BlogController.categories)
+    group.get("/posts", BlogController.posts)
+    group.get("/posts/{slug}", BlogController.post)
+
+
+@router.group("/docs")
+def register_doc_routes(group: RouteGroup) -> None:
+    group.get("/versions", DocController.versions)
+    group.get("/version/{slug}", DocController.version)
+
+    group.get("/groups", DocController.groups)
+    group.get("/groups/{slug}", DocController.group)
+    group.get("/groups/{version_id}/version", DocController.groups_by_version)
+
+    group.get("/content", DocController.docs)
+    group.get("/content/{slug}", DocController.doc)
+    group.get("/content/{group_id}/group", DocController.docs_by_group)
+    group.get("/content/{version_id}/version", DocController.docs_by_version)
 
 
 @router.group("/auth")

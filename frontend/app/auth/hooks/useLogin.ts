@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
-import type { AxiosError } from "axios";
+import { getApiErrorMessage } from "../../api/error";
 import { loginApi } from "../api/auth.api";
 import useAuthStore from "../stores/auth.store";
 import type { LoginPayload } from "../types/auth.types";
@@ -52,12 +52,7 @@ export const useLogin = (): UseLoginReturn => {
 
       router.push(destination);
     } catch (err) {
-      const axiosErr = err as AxiosError<{ message?: string; detail?: string }>;
-      const message =
-        axiosErr.response?.data?.message ??
-        axiosErr.response?.data?.detail ??
-        "Invalid email or password.";
-      setError(message);
+      setError(getApiErrorMessage(err, "Invalid email or password."));
     }
   };
 

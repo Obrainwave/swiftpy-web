@@ -88,9 +88,8 @@ const NAV_SECTIONS: NavSection[] = [
         name: "Roles & Permissions",
         href: "/admin/rbac",
         icon: KeyRound,
-        active: false,
       },
-    ]
+    ],
   },
   {
     title: "Documentation",
@@ -99,19 +98,16 @@ const NAV_SECTIONS: NavSection[] = [
         name: "Versions",
         href: "/admin/docs/versions",
         icon: GitBranch,
-        active: false,
       },
       {
         name: "Groups",
         href: "/admin/docs/groups",
         icon: FolderTree,
-        active: true,
       },
       {
         name: "Contents",
         href: "/admin/docs/contents",
         icon: FileText,
-        active: false,
       },
     ],
   },
@@ -122,19 +118,16 @@ const NAV_SECTIONS: NavSection[] = [
         name: "Blog Categories",
         href: "/admin/blog/categories",
         icon: Tags,
-        active: false,
       },
       {
         name: "Blog Posts",
         href: "/admin/blog/posts",
         icon: Newspaper,
-        active: true,
       },
       {
         name: "Blog Comments",
         href: "/admin/blog/comments",
         icon: MessageSquare,
-        active: false,
       },
     ],
   },
@@ -145,19 +138,16 @@ const NAV_SECTIONS: NavSection[] = [
         name: "Profile",
         href: "/admin/account/profile",
         icon: CircleUserRound,
-        active: false,
       },
       {
         name: "Settings",
         href: "/admin/account/settings",
         icon: Settings,
-        active: true,
       },
       {
         name: "System Info",
         href: "/admin/account/system",
         icon: Info,
-        active: false,
       },
     ],
   },
@@ -165,21 +155,37 @@ const NAV_SECTIONS: NavSection[] = [
 
 type LinkVariant = "primary" | "nested" | "standard";
 
+function normalizePath(path: string | null | undefined): string {
+  if (!path) return "/";
+  const trimmed = path.replace(/\/+$/, "");
+  return trimmed || "/";
+}
+
+function isRouteActive(
+  pathname: string | null | undefined,
+  href: string,
+  exact = false
+): boolean {
+  const current = normalizePath(pathname);
+  const target = normalizePath(href);
+  if (exact) return current === target;
+  return current === target || current.startsWith(`${target}/`);
+}
+
 function NavigationLink({
   item,
   pathname,
   variant,
+  onNavigate,
 }: {
   item: NavLink;
-  pathname: string;
+  pathname: string | null;
   variant: LinkVariant;
+  onNavigate?: () => void;
 }) {
   const Icon = item.icon;
   const isActive =
-    item.active !== false &&
-    (item.exact
-      ? pathname === item.href
-      : pathname === item.href || pathname.startsWith(`${item.href}/`));
+    item.active ?? isRouteActive(pathname, item.href, Boolean(item.exact));
   const className =
     variant === "primary"
       ? `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${isActive
@@ -191,10 +197,10 @@ function NavigationLink({
           ? "font-semibold text-primary"
           : "text-foreground-muted hover:text-primary"
         }`
-        : `flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${item.badge ? "justify-between" : ""
+        : `flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-sm transition-colors ${item.badge ? "justify-between" : ""
         } ${isActive
-          ? "text-primary bg-background-alt"
-          : "text-foreground-muted hover:text-foreground hover:bg-background-alt"
+          ? "bg-primary/10 font-semibold text-primary"
+          : "font-medium text-foreground-muted hover:text-foreground hover:bg-background-alt"
         }`;
   const content = (
     <>
@@ -221,6 +227,7 @@ function NavigationLink({
       href={item.href}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={onNavigate}
       className={className}
     >
       {content}
@@ -228,6 +235,7 @@ function NavigationLink({
   ) : (
     <Link
       href={item.href}
+      onClick={onNavigate}
       className={className}
       aria-current={isActive ? "page" : undefined}
     >
@@ -243,12 +251,10 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       Object.fromEntries(
         NAV_SECTIONS.flatMap((section) =>
           section.items
-            .filter(
-              (item) =>
-                item.children?.some(
-                  ({ href }) =>
-                    pathname === href || pathname.startsWith(`${href}/`)
-                )
+            .filter((item) =>
+              item.children?.some((child) =>
+                isRouteActive(pathname, child.href, Boolean(child.exact))
+              )
             )
             .map((item) => [`${section.title ?? ""}:${item.name}`, true])
         )
@@ -332,7 +338,10 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 }
 
                 if (item.children) {
-                  const isExpanded = Boolean(expandedItems[itemKey]);
+                  const hasActiveChild = item.children.some((child) =>
+                    isRouteActive(pathname, child.href, Boolean(child.exact))
+                  );
+                  const isExpanded = expandedItems[itemKey] ?? hasActiveChild;
                   const toggleButton = (
                     <button
                       type="button"
@@ -356,6 +365,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                             item={{ ...item, href: item.href }}
                             pathname={pathname}
                             variant="standard"
+                            onNavigate={onClose}
                           />
                           {toggleButton}
                         </div>
@@ -364,7 +374,10 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                           type="button"
                           onClick={() => toggleItem(itemKey)}
                           aria-expanded={isExpanded}
-                          className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-foreground-muted hover:text-foreground hover:bg-background-alt transition-colors"
+                          className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs sm:text-sm transition-colors ${hasActiveChild
+                            ? "bg-primary/10 font-semibold text-primary"
+                            : "font-medium text-foreground-muted hover:text-foreground hover:bg-background-alt"
+                            }`}
                         >
                           <span className="flex items-center gap-3">
                             {Icon && <Icon className="w-4 h-4" />}
@@ -385,6 +398,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                               item={child}
                               pathname={pathname}
                               variant="nested"
+                              onNavigate={onClose}
                             />
                           ))}
                         </div>
@@ -401,6 +415,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                     item={{ ...item, href: item.href }}
                     pathname={pathname}
                     variant={item.primary ? "primary" : "standard"}
+                    onNavigate={onClose}
                   />
                 );
               })}

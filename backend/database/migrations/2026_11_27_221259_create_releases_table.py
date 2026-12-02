@@ -10,7 +10,7 @@ class CreateReleasesTable(Migration):
             table.big_integer("doc_version_id").unsigned().index()
             table.big_integer("author_id").unsigned().index()
             table.text("content")
-            table.datetime("released_at").nullable()
+            table.timestamp("released_at").nullable()
             table.enum("status", ["draft", "published", "archived"]).default("draft")
             table.timestamps()
             

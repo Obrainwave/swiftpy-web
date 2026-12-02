@@ -1,0 +1,136 @@
+import apiClient from "@/app/api/interceptor";
+import type {
+  BlogCategory,
+  BlogCategoryPayload,
+  BlogComment,
+  BlogCommentPayload,
+  BlogPost,
+  BlogPostPayload,
+} from "../types/blog.type";
+
+interface ApiResponse<T> {
+  data: T;
+}
+
+async function getData<T>(path: string): Promise<T> {
+  const { data } = await apiClient.get<ApiResponse<T>>(path);
+  return data.data;
+}
+
+async function deleteData(path: string): Promise<boolean> {
+  const { data } = await apiClient.delete<ApiResponse<boolean>>(path);
+  return data.data;
+}
+
+function buildCategoryBody(
+  payload: BlogCategoryPayload
+): FormData | Omit<BlogCategoryPayload, "imageFile"> {
+  const { imageFile, ...fields } = payload;
+  if (!imageFile) return fields;
+
+  const body = new FormData();
+  body.append("name", fields.name);
+  body.append("slug", fields.slug);
+  body.append("sort_order", String(fields.sort_order));
+  body.append("is_active", String(fields.is_active));
+  if (fields.parent_id !== null) {
+    body.append("parent_id", String(fields.parent_id));
+  }
+  if (fields.description) body.append("description", fields.description);
+  body.append("image", imageFile);
+  return body;
+}
+
+export async function createBlogCategoryApi(
+  payload: BlogCategoryPayload
+): Promise<BlogCategory> {
+  const body = buildCategoryBody(payload);
+  const { data } = await apiClient.post<ApiResponse<BlogCategory>>(
+    "/admin/blog/categories/create",
+    body,
+    body instanceof FormData ? { headers: { "Content-Type": undefined } } : undefined
+  );
+  return data.data;
+}
+
+export async function updateBlogCategoryApi({
+  id,
+  ...payload
+}: BlogCategoryPayload & { id: number }): Promise<BlogCategory> {
+  const body = buildCategoryBody(payload);
+  const { data } = await apiClient.put<ApiResponse<BlogCategory>>(
+    `/admin/blog/categories/${id}/update`,
+    body,
+    body instanceof FormData ? { headers: { "Content-Type": undefined } } : undefined
+  );
+  return data.data;
+}
+
+export const getBlogCategoriesApi = () =>
+  getData<BlogCategory[]>("/admin/blog/categories");
+export const deleteBlogCategoryApi = (id: number) =>
+  deleteData(`/admin/blog/categories/${id}/delete`);
+
+function buildPostBody(
+  payload: BlogPostPayload
+): FormData | Omit<BlogPostPayload, "thumbnailFile" | "imageFile"> {
+  const { thumbnailFile, imageFile, ...fields } = payload;
+  if (!thumbnailFile && !imageFile) return fields;
+
+  const body = new FormData();
+  body.append("title", fields.title);
+  body.append("slug", fields.slug);
+  body.append("blog_category_id", String(fields.blog_category_id));
+  body.append("excerpt", fields.excerpt);
+  body.append("content", fields.content);
+  body.append("sort_order", String(fields.sort_order));
+  body.append("status", fields.status);
+  if (fields.tags) body.append("tags", fields.tags);
+  if (fields.canonical_url) body.append("canonical_url", fields.canonical_url);
+  if (fields.meta_title) body.append("meta_title", fields.meta_title);
+  if (fields.meta_description) body.append("meta_description", fields.meta_description);
+  if (thumbnailFile) body.append("thumbnail", thumbnailFile);
+  if (imageFile) body.append("image", imageFile);
+  return body;
+}
+
+export async function createBlogPostApi(
+  payload: BlogPostPayload
+): Promise<BlogPost> {
+  const body = buildPostBody(payload);
+  const { data } = await apiClient.post<ApiResponse<BlogPost>>(
+    "/admin/blog/posts/create",
+    body,
+    body instanceof FormData ? { headers: { "Content-Type": undefined } } : undefined
+  );
+  return data.data;
+}
+
+export async function updateBlogPostApi({
+  id,
+  ...payload
+}: BlogPostPayload & { id: number }): Promise<BlogPost> {
+  const body = buildPostBody(payload);
+  const { data } = await apiClient.put<ApiResponse<BlogPost>>(
+    `/admin/blog/posts/${id}/update`,
+    body,
+    body instanceof FormData ? { headers: { "Content-Type": undefined } } : undefined
+  );
+  return data.data;
+}
+
+export const getBlogPostsApi = () => getData<BlogPost[]>("/admin/blog/posts");
+export const deleteBlogPostApi = (id: number) =>
+  deleteData(`/admin/blog/posts/${id}/delete`);
+
+export const getBlogCommentsApi = () =>
+  getData<BlogComment[]>("/admin/blog/comments");
+export const updateBlogCommentApi = ({
+  id,
+  ...payload
+}: BlogCommentPayload & { id: number }) =>
+  apiClient
+    .put<ApiResponse<BlogComment>>(`/admin/blog/comments/${id}/update`, payload)
+    .then(({ data }) => data.data);
+export const deleteBlogCommentApi = (id: number) =>
+  deleteData(`/admin/blog/comments/${id}/delete`);

@@ -11,7 +11,7 @@ class BlogCategoryRepository:
     """BlogCategoryRepository data access repository."""
 
     def __init__(self) -> None:
-        self.model = BlogCategory()
+        self.model = BlogCategory
 
     async def get_blog_category(self, category_id: int) -> BlogCategory | None:
         return await (

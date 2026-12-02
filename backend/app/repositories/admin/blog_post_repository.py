@@ -11,7 +11,7 @@ class BlogPostRepository:
     """BlogPostRepository data access repository."""
 
     def __init__(self) -> None:
-        self.model = BlogPost()
+        self.model = BlogPost
 
     async def get_blog_post(self, post_id: int) -> BlogPost | None:
         return await (

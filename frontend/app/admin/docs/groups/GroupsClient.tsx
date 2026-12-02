@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { ImagePlus, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import {
   DocsError,
+  DocsFieldError,
   DocsModal,
   DocsPageHeader,
   DocsPanel,
@@ -11,10 +12,16 @@ import {
   FormActions,
   inputClassName,
 } from "../components/DocsUi";
-import { useGroups, useVersions } from "../hooks";
+import { parseApiError } from "@/app/api/error";
+import { useAutoSlug, useGroups, useVersions } from "../hooks";
 import type { DocGroup, DocGroupPayload } from "../types/docs.type";
 import GradientButton from "@/app/components/utils/GradientButton";
 import RichTextEditor from "@/app/components/editor/RichTextEditor";
+import {
+  DOC_GROUP_ICON_OPTIONS,
+  getDocGroupIcon,
+  resolveDocGroupImageUrl,
+} from "@/lib/docs/group-icons";
 
 export default function DocGroupsPage() {
   const {
@@ -38,6 +45,18 @@ export default function DocGroupsPage() {
   const [editing, setEditing] = useState<DocGroup | null>(null);
   const [formVersionId, setFormVersionId] = useState("");
   const [formDescription, setFormDescription] = useState("");
+  const [formIcon, setFormIcon] = useState<string>("");
+  const [formImageFile, setFormImageFile] = useState<File | null>(null);
+  const [objectPreviewUrl, setObjectPreviewUrl] = useState<string | null>(null);
+  const nameSlug = useAutoSlug();
+
+  useEffect(() => {
+    return () => {
+      if (objectPreviewUrl) {
+        URL.revokeObjectURL(objectPreviewUrl);
+      }
+    };
+  }, [objectPreviewUrl]);
 
   const filteredGroups = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -54,12 +73,25 @@ export default function DocGroupsPage() {
   const openForm = (group?: DocGroup) => {
     setEditing(group ?? null);
     setFormDescription(group?.description ?? "");
+    setFormIcon(group?.icon ?? "");
+    setFormImageFile(null);
+    setObjectPreviewUrl(null);
+    nameSlug.reset(group?.name ?? "", group?.slug ?? "");
     setFormVersionId(
-      String(group?.doc_version_id ?? (versionId === "all" ? versions[0]?.id ?? "" : versionId))
+      String(
+        group?.doc_version_id ??
+        (versionId === "all" ? versions[0]?.id ?? "" : versionId)
+      )
     );
     createGroup.reset();
     updateGroup.reset();
     setModalOpen(true);
+  };
+
+  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    setFormImageFile(file);
+    setObjectPreviewUrl(file ? URL.createObjectURL(file) : null);
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -73,8 +105,10 @@ export default function DocGroupsPage() {
       parent_id: parentValue ? Number(parentValue) : null,
       description: formDescription.trim() || null,
       sort_order: Number(form.get("sort_order") ?? 0),
+      icon: formIcon.trim() || null,
       example_link: String(form.get("example_link") ?? "").trim() || null,
       is_active: form.get("is_active") === "on",
+      imageFile: formImageFile,
     };
 
     if (editing) {
@@ -87,14 +121,24 @@ export default function DocGroupsPage() {
     }
   };
 
+  const closeModal = () => {
+    setModalOpen(false);
+    createGroup.reset();
+    updateGroup.reset();
+  };
+
   const mutationError = createGroup.error ?? updateGroup.error;
-  const errorMessage =
-    error instanceof Error ? error.message : "Unable to load documentation groups.";
+  const parsedMutationError = mutationError
+    ? parseApiError(mutationError, "Unable to save the group.")
+    : null;
+  const fieldErrors = parsedMutationError?.fieldErrors ?? {};
   const parentGroups = groups.filter(
     (group) =>
       group.id !== editing?.id &&
       group.doc_version_id === Number(formVersionId)
   );
+  const activePreviewUrl =
+    objectPreviewUrl ?? resolveDocGroupImageUrl(editing?.image);
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
@@ -121,26 +165,26 @@ export default function DocGroupsPage() {
         !versionsLoading &&
         !error &&
         !versionsError && (
-        <p className="rounded-xl border border-secondary/30 bg-secondary/5 px-4 py-3 text-sm text-foreground-muted">
-          Create a documentation version before adding a group.
-        </p>
-      )}
-      {error && <DocsError message={errorMessage} />}
-      {versionsError && (
+          <p className="rounded-xl border border-secondary/30 bg-secondary/5 px-4 py-3 text-sm text-foreground-muted">
+            Create a documentation version before adding a group.
+          </p>
+        )}
+      {error && (
         <DocsError
-          message={
-            versionsError instanceof Error
-              ? versionsError.message
-              : "Unable to load documentation versions."
-          }
+          error={error}
+          fallback="Unable to load documentation groups."
         />
       )}
-      {mutationError && (
-        <DocsError message={mutationError.message || "Unable to save the group."} />
+      {versionsError && (
+        <DocsError
+          error={versionsError}
+          fallback="Unable to load documentation versions."
+        />
       )}
       {deleteGroup.error && (
         <DocsError
-          message={deleteGroup.error.message || "Unable to delete the group."}
+          error={deleteGroup.error}
+          fallback="Unable to delete the group."
         />
       )}
 
@@ -208,55 +252,65 @@ export default function DocGroupsPage() {
                   </td>
                 </tr>
               ) : (
-                filteredGroups.map((group) => (
-                  <tr key={group.id} className="transition hover:bg-background-alt/60">
-                    <td className="px-5 py-4">
-                      <p className="font-semibold text-foreground">{group.name}</p>
-                      <p className="mt-1 text-xs text-foreground-muted">
-                        {group.slug || "No slug"}
-                      </p>
-                    </td>
-                    <td className="px-5 py-4 text-foreground-muted">
-                      {versions.find((version) => version.id === group.doc_version_id)
-                        ?.version ?? "—"}
-                    </td>
-                    <td className="px-5 py-4 text-foreground-muted">
-                      {groups.find((candidate) => candidate.id === group.parent_id)
-                        ?.name ?? "—"}
-                    </td>
-                    <td className="px-5 py-4 text-foreground-muted">
-                      {group.docs?.length ?? 0}
-                    </td>
-                    <td className="px-5 py-4">
-                      <DocsStatus active={group.is_active} />
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => openForm(group)}
-                          aria-label={`Edit ${group.name}`}
-                          className="rounded-lg p-2 text-foreground-muted transition hover:bg-background-alt hover:text-foreground"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.confirm(`Delete "${group.name}"?`)) {
-                              deleteGroup.mutate(group.id);
-                            }
-                          }}
-                          aria-label={`Delete ${group.name}`}
-                          disabled={deleteGroup.isPending}
-                          className="rounded-lg p-2 text-foreground-muted transition hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                filteredGroups.map((group) => {
+                  const GroupIcon = getDocGroupIcon(group.icon);
+                  return (
+                    <tr key={group.id} className="transition hover:bg-background-alt/60">
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <GroupIcon className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-foreground">{group.name}</p>
+                            <p className="mt-0.5 text-xs text-foreground-muted">
+                              {group.description || "No description"}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4 text-foreground-muted">
+                        {versions.find((version) => version.id === group.doc_version_id)
+                          ?.version ?? "—"}
+                      </td>
+                      <td className="px-5 py-4 text-foreground-muted">
+                        {groups.find((candidate) => candidate.id === group.parent_id)
+                          ?.name ?? "—"}
+                      </td>
+                      <td className="px-5 py-4 text-foreground-muted">
+                        {group.docs?.length ?? 0}
+                      </td>
+                      <td className="px-5 py-4">
+                        <DocsStatus active={group.is_active} />
+                      </td>
+                      <td className="px-5 py-4">
+                        <div className="flex justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openForm(group)}
+                            aria-label={`Edit ${group.name}`}
+                            className="rounded-lg p-2 text-foreground-muted transition hover:bg-background-alt hover:text-foreground"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm(`Delete "${group.name}"?`)) {
+                                deleteGroup.mutate(group.id);
+                              }
+                            }}
+                            aria-label={`Delete ${group.name}`}
+                            disabled={deleteGroup.isPending}
+                            className="rounded-lg p-2 text-foreground-muted transition hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -266,9 +320,18 @@ export default function DocGroupsPage() {
       {modalOpen && (
         <DocsModal
           title={editing ? "Edit group" : "Add group"}
-          onClose={() => setModalOpen(false)}
+          onClose={closeModal}
           wide
         >
+          {mutationError && (
+            <div className="px-5 pt-4">
+              <DocsError
+                error={mutationError}
+                fallback="Unable to save the group."
+                scrollIntoViewOnChange
+              />
+            </div>
+          )}
           <form onSubmit={submit} className="space-y-4 p-5">
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">Group name</span>
@@ -276,9 +339,11 @@ export default function DocGroupsPage() {
                 name="name"
                 required
                 minLength={3}
-                defaultValue={editing?.name ?? ""}
+                value={nameSlug.source}
+                onChange={(event) => nameSlug.handleSourceChange(event.target.value)}
                 className={inputClassName}
               />
+              <DocsFieldError message={fieldErrors.name} />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-1.5">
@@ -296,6 +361,7 @@ export default function DocGroupsPage() {
                     </option>
                   ))}
                 </select>
+                <DocsFieldError message={fieldErrors.doc_version_id} />
               </label>
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium">Parent group</span>
@@ -306,31 +372,128 @@ export default function DocGroupsPage() {
                 >
                   <option value="">None</option>
                   {parentGroups.map((group) => (
-                      <option key={group.id} value={group.id}>
-                        {group.name}
-                      </option>
-                    ))}
+                    <option key={group.id} value={group.id}>
+                      {group.name}
+                    </option>
+                  ))}
                 </select>
+                <DocsFieldError message={fieldErrors.parent_id} />
               </label>
             </div>
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">Slug</span>
               <input
                 name="slug"
-                defaultValue={editing?.slug ?? ""}
+                value={nameSlug.slug}
+                onChange={(event) => nameSlug.handleSlugChange(event.target.value)}
                 className={inputClassName}
                 placeholder="getting-started"
               />
+              <DocsFieldError message={fieldErrors.slug} />
             </label>
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium">Description</span>
+
+            {/* Sidebar Icon Picker */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium">Sidebar icon</span>
+                {formIcon && (
+                  <button
+                    type="button"
+                    onClick={() => setFormIcon("")}
+                    className="text-xs font-medium text-foreground-muted hover:text-primary cursor-pointer"
+                  >
+                    Clear ({formIcon})
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-10">
+                {DOC_GROUP_ICON_OPTIONS.map((option) => {
+                  const IconComponent = option.icon;
+                  const selected = formIcon === option.key;
+                  return (
+                    <button
+                      key={option.key}
+                      type="button"
+                      onClick={() => setFormIcon(option.key)}
+                      title={option.label}
+                      aria-label={`Select ${option.label} icon`}
+                      aria-pressed={selected}
+                      className={`flex flex-col items-center justify-center gap-1 rounded-xl border p-2.5 text-[10px] transition cursor-pointer ${selected
+                        ? "border-primary bg-primary/10 font-semibold text-primary shadow-2xs"
+                        : "border-border bg-background text-foreground-muted hover:border-foreground/30 hover:text-foreground"
+                        }`}
+                    >
+                      <IconComponent className="h-4 w-4 shrink-0" />
+                      <span className="w-full truncate text-center">
+                        {option.key}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <DocsFieldError message={fieldErrors.icon} />
+            </div>
+
+            {/* Hero Image Upload */}
+            <div className="space-y-2">
+              <span className="block text-sm font-medium">Hero image</span>
+              <div className="flex flex-col gap-3 rounded-xl border border-border bg-background p-3 sm:flex-row sm:items-center">
+                {activePreviewUrl ? (
+                  <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-lg border border-border bg-surface">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={activePreviewUrl}
+                      alt="Group hero preview"
+                      className="h-full w-full object-contain p-1"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex h-20 w-32 shrink-0 items-center justify-center rounded-lg border border-dashed border-border bg-background-alt text-foreground-muted">
+                    <ImagePlus className="h-5 w-5" />
+                  </div>
+                )}
+
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={handleImageChange}
+                      className="block w-full max-w-xs text-xs text-foreground-muted file:mr-3 file:rounded-lg file:border file:border-border file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-foreground hover:file:bg-background-alt cursor-pointer"
+                    />
+                    {formImageFile && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormImageFile(null);
+                          setObjectPreviewUrl(null);
+                        }}
+                        aria-label="Clear selected image"
+                        className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs text-foreground-muted hover:text-foreground cursor-pointer"
+                      >
+                        <X className="h-3 w-3" />
+                        <span>Cancel file</span>
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-xs text-foreground-muted">
+                    Displayed on the right side of the documentation hero banner (PNG, JPG, or WebP, max 2MB).
+                  </p>
+                </div>
+              </div>
+              <DocsFieldError message={fieldErrors.image} />
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium">Description</span>
               <RichTextEditor
                 key={`group-description-${editing?.id ?? "new"}`}
                 value={formDescription}
                 onChange={setFormDescription}
                 placeholder="Describe this documentation group..."
               />
-            </label>
+              <DocsFieldError message={fieldErrors.description} />
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium">Example link</span>
@@ -340,6 +503,7 @@ export default function DocGroupsPage() {
                   defaultValue={editing?.example_link ?? ""}
                   className={inputClassName}
                 />
+                <DocsFieldError message={fieldErrors.example_link} />
               </label>
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium">Sort order</span>
@@ -350,19 +514,23 @@ export default function DocGroupsPage() {
                   defaultValue={editing?.sort_order ?? 0}
                   className={inputClassName}
                 />
+                <DocsFieldError message={fieldErrors.sort_order} />
               </label>
             </div>
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <input
-                type="checkbox"
-                name="is_active"
-                defaultChecked={editing?.is_active ?? true}
-                className="h-4 w-4 accent-primary"
-              />
-              Active
-            </label>
+            <div className="space-y-1">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  name="is_active"
+                  defaultChecked={editing?.is_active ?? true}
+                  className="h-4 w-4 accent-primary"
+                />
+                Active
+              </label>
+              <DocsFieldError message={fieldErrors.is_active} />
+            </div>
             <FormActions
-              onCancel={() => setModalOpen(false)}
+              onCancel={closeModal}
               pending={createGroup.isPending || updateGroup.isPending}
             />
           </form>

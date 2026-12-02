@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -49,20 +50,26 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased overflow-x-clip`}
     >
       <head>
         <script
           dangerouslySetInnerHTML={{ __html: themeInitScript }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-background text-foreground transition-colors selection:bg-primary/20 selection:text-primary">
+      <body className="min-h-full flex flex-col overflow-x-clip bg-background text-foreground transition-colors selection:bg-primary/20 selection:text-primary px-2 md:px-0">
         <QueryProvider>
           <ThemeProvider>
             <AuthInitializer />
-            <Header />
-            <main className="flex-1 flex flex-col">{children}</main>
-            <Footer />
+            <Suspense
+              fallback={<div className="h-18 border-b border-border bg-background/80" />}
+            >
+              <Header />
+            </Suspense>
+            <main className="flex-1 flex flex-col w-full min-w-0">{children}</main>
+            <Suspense fallback={null}>
+              <Footer />
+            </Suspense>
           </ThemeProvider>
         </QueryProvider>
       </body>

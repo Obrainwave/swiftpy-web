@@ -6,7 +6,7 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
-  Code2,
+  Code,
   Heading1,
   Heading2,
   Heading3,
@@ -18,6 +18,7 @@ import {
   Minus,
   Quote,
   Redo2,
+  SquareCode,
   Strikethrough,
   Table,
   Underline,
@@ -49,6 +50,7 @@ function ToolButton({
       aria-label={label}
       title={label}
       disabled={disabled}
+      onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       className={`rounded-md p-2 transition ${
         active
@@ -63,7 +65,7 @@ function ToolButton({
 
 export function EditorToolbar({ editor, onInsertLink, onInsertImage }: EditorToolbarProps) {
   return (
-    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-border bg-surface p-2">
+    <div className="sticky top-0 z-10 shrink-0 flex flex-wrap items-center gap-0.5 rounded-t-xl border-b border-border bg-surface p-2">
       <ToolButton label="Undo" disabled={!editor.can().undo()} onClick={() => editor.chain().focus().undo().run()}>
         <Undo2 className="h-4 w-4" />
       </ToolButton>
@@ -94,7 +96,7 @@ export function EditorToolbar({ editor, onInsertLink, onInsertImage }: EditorToo
         <Strikethrough className="h-4 w-4" />
       </ToolButton>
       <ToolButton label="Inline code" active={editor.isActive("code")} onClick={() => editor.chain().focus().toggleCode().run()}>
-        <Code2 className="h-4 w-4" />
+        <Code className="h-4 w-4" />
       </ToolButton>
       <span className="mx-1 h-5 w-px bg-border" />
       <ToolButton label="Bullet list" active={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()}>
@@ -123,22 +125,42 @@ export function EditorToolbar({ editor, onInsertLink, onInsertImage }: EditorToo
       <ToolButton label="Insert link" active={editor.isActive("link")} onClick={onInsertLink}>
         <LinkIcon className="h-4 w-4" />
       </ToolButton>
-      <ToolButton label="Insert image" onClick={onInsertImage}>
+      <ToolButton label="Upload image" onClick={onInsertImage}>
         <ImageIcon className="h-4 w-4" />
       </ToolButton>
-      <ToolButton label="Insert code block" active={editor.isActive("codeBlock")} onClick={() => editor.chain().focus().setNode("codeBlock", { language: "plaintext" }).run()}>
-        <Code2 className="h-4 w-4" />
+      <ToolButton
+        label="Insert code block"
+        active={editor.isActive("codeBlock")}
+        onClick={() => editor.chain().focus().toggleCodeBlock({ language: "plaintext" }).run()}
+      >
+        <SquareCode className="h-4 w-4" />
       </ToolButton>
       <ToolButton label="Insert table" onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>
         <Table className="h-4 w-4" />
       </ToolButton>
       {editor.isActive("table") && (
         <>
-          <ToolButton label="Add column before" onClick={() => editor.chain().focus().addColumnBefore().run()}>CB</ToolButton>
-          <ToolButton label="Add column after" onClick={() => editor.chain().focus().addColumnAfter().run()}>CA</ToolButton>
-          <ToolButton label="Add row before" onClick={() => editor.chain().focus().addRowBefore().run()}>RB</ToolButton>
-          <ToolButton label="Delete row" onClick={() => editor.chain().focus().deleteRow().run()}>DR</ToolButton>
-          <ToolButton label="Delete table" onClick={() => editor.chain().focus().deleteTable().run()}>DT</ToolButton>
+          <ToolButton label="Add column before" onClick={() => editor.chain().focus().addColumnBefore().run()}>
+            <span className="px-0.5 text-xs font-medium">CB</span>
+          </ToolButton>
+          <ToolButton label="Add column after" onClick={() => editor.chain().focus().addColumnAfter().run()}>
+            <span className="px-0.5 text-xs font-medium">CA</span>
+          </ToolButton>
+          <ToolButton label="Delete column" onClick={() => editor.chain().focus().deleteColumn().run()}>
+            <span className="px-0.5 text-xs font-medium">DC</span>
+          </ToolButton>
+          <ToolButton label="Add row before" onClick={() => editor.chain().focus().addRowBefore().run()}>
+            <span className="px-0.5 text-xs font-medium">RB</span>
+          </ToolButton>
+          <ToolButton label="Add row after" onClick={() => editor.chain().focus().addRowAfter().run()}>
+            <span className="px-0.5 text-xs font-medium">RA</span>
+          </ToolButton>
+          <ToolButton label="Delete row" onClick={() => editor.chain().focus().deleteRow().run()}>
+            <span className="px-0.5 text-xs font-medium">DR</span>
+          </ToolButton>
+          <ToolButton label="Delete table" onClick={() => editor.chain().focus().deleteTable().run()}>
+            <span className="px-0.5 text-xs font-medium">DT</span>
+          </ToolButton>
         </>
       )}
     </div>

@@ -46,16 +46,50 @@ export const updateDocVersionApi = ({
 export const deleteDocVersionApi = (id: number) =>
   deleteData(`/admin/docs/versions/${id}/delete`);
 
+function buildDocGroupBody(payload: DocGroupPayload): FormData | Omit<DocGroupPayload, "imageFile"> {
+  const { imageFile, ...fields } = payload;
+  if (!imageFile) {
+    return fields;
+  }
+
+  const formData = new FormData();
+  formData.append("name", fields.name);
+  formData.append("doc_version_id", String(fields.doc_version_id));
+  formData.append("sort_order", String(fields.sort_order));
+  formData.append("is_active", fields.is_active ? "true" : "false");
+  if (fields.slug) formData.append("slug", fields.slug);
+  if (fields.parent_id !== null) formData.append("parent_id", String(fields.parent_id));
+  if (fields.description !== null) formData.append("description", fields.description);
+  formData.append("icon", fields.icon ?? "");
+  if (fields.example_link) formData.append("example_link", fields.example_link);
+  formData.append("image", imageFile);
+  return formData;
+}
+
 export const getDocGroupsApi = () => getData<DocGroup[]>("/admin/docs/groups");
 export const getDocGroupApi = (id: number) =>
   getData<DocGroup>(`/admin/docs/groups/${id}`);
-export const createDocGroupApi = (payload: DocGroupPayload) =>
-  postData<DocGroup, DocGroupPayload>("/admin/docs/groups/create", payload);
-export const updateDocGroupApi = ({
+export const createDocGroupApi = async (payload: DocGroupPayload): Promise<DocGroup> => {
+  const body = buildDocGroupBody(payload);
+  const { data } = await apiClient.post<ApiResponse<DocGroup>>(
+    "/admin/docs/groups/create",
+    body,
+    body instanceof FormData ? { headers: { "Content-Type": undefined } } : undefined
+  );
+  return data.data;
+};
+export const updateDocGroupApi = async ({
   id,
   ...payload
-}: DocGroupPayload & { id: number }) =>
-  putData<DocGroup, DocGroupPayload>(`/admin/docs/groups/${id}/update`, payload);
+}: DocGroupPayload & { id: number }): Promise<DocGroup> => {
+  const body = buildDocGroupBody(payload);
+  const { data } = await apiClient.put<ApiResponse<DocGroup>>(
+    `/admin/docs/groups/${id}/update`,
+    body,
+    body instanceof FormData ? { headers: { "Content-Type": undefined } } : undefined
+  );
+  return data.data;
+};
 export const deleteDocGroupApi = (id: number) =>
   deleteData(`/admin/docs/groups/${id}/delete`);
 
@@ -75,3 +109,16 @@ export const updateDocContentApi = ({
   );
 export const deleteDocContentApi = (id: number) =>
   deleteData(`/admin/docs/contents/${id}/delete`);
+
+export async function uploadDocMediaApi(
+  file: File
+): Promise<{ path: string; url: string }> {
+  const formData = new FormData();
+  formData.append("image", file);
+  const { data } = await apiClient.post<
+    ApiResponse<{ path: string; url: string }>
+  >("/admin/docs/media/upload", formData, {
+    headers: { "Content-Type": undefined },
+  });
+  return data.data;
+}

@@ -1,5 +1,8 @@
-import type { FormEvent, ReactNode } from "react";
-import { X } from "lucide-react";
+"use client";
+
+import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { CircleAlert, X } from "lucide-react";
+import { parseApiError } from "@/app/api/error";
 
 export const inputClassName =
   "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15";
@@ -37,14 +40,59 @@ export function DocsPanel({ children }: { children: ReactNode }) {
   );
 }
 
-export function DocsError({ message }: { message: string }) {
+export function DocsError({
+  error,
+  message,
+  fallback = "Something went wrong. Please try again.",
+  scrollIntoViewOnChange = false,
+}: {
+  error?: unknown;
+  message?: string;
+  fallback?: string;
+  scrollIntoViewOnChange?: boolean;
+}) {
+  const alertRef = useRef<HTMLDivElement>(null);
+  const parsed = error !== undefined ? parseApiError(error, message ?? fallback) : null;
+  const messages =
+    parsed && parsed.messages.length > 0
+      ? parsed.messages
+      : message
+        ? [message]
+        : [fallback];
+  const signature = messages.join("|");
+
+  useEffect(() => {
+    if (scrollIntoViewOnChange && signature && alertRef.current) {
+      alertRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [scrollIntoViewOnChange, signature]);
+
   return (
     <div
+      ref={alertRef}
       role="alert"
-      className="rounded-xl border border-red-500/25 bg-red-500/5 px-4 py-3 text-sm text-red-600 dark:text-red-400"
+      className="flex items-start gap-2.5 rounded-xl border border-red-500/25 bg-red-500/5 px-4 py-3 text-sm text-red-600 dark:text-red-400"
     >
-      {message}
+      <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+      {messages.length === 1 ? (
+        <p className="min-w-0 flex-1">{messages[0]}</p>
+      ) : (
+        <ul className="min-w-0 flex-1 list-disc space-y-1 pl-4">
+          {messages.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      )}
     </div>
+  );
+}
+
+export function DocsFieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+      {message}
+    </p>
   );
 }
 
@@ -84,11 +132,11 @@ export function DocsModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="docs-modal-title"
-        className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-border bg-surface shadow-2xl ${
+        className={`flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl ${
           wide ? "max-w-6xl" : "max-w-xl"
         }`}
       >
-        <div className="sticky top-0 flex items-center justify-between border-b border-border bg-surface px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-border bg-surface px-5 py-4">
           <h2 id="docs-modal-title" className="text-lg font-bold text-foreground">
             {title}
           </h2>
@@ -101,7 +149,7 @@ export function DocsModal({
             <X className="h-4 w-4" />
           </button>
         </div>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </section>
     </div>
   );
@@ -115,7 +163,7 @@ export function FormActions({
   pending: boolean;
 }) {
   return (
-    <div className="flex justify-end gap-2 border-t border-border pt-4">
+    <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-2 flex justify-end gap-2 border-t border-border bg-surface/95 px-5 py-4 backdrop-blur-xs">
       <button
         type="button"
         onClick={onCancel}

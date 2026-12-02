@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from swiftpy.auth import auth
 from typing import Any
 
 from swiftpy import NotFoundError, ValidationError
@@ -42,6 +43,8 @@ class BlogPostService:
             uploads["thumbnail"] = (thumbnail, "uploads/blog_posts/thumbnails")
         if image is not None:
             uploads["image"] = (image, "uploads/blog_posts")
+
+        data["author_id"] = auth().user().id
         async with store_blog_images(data, uploads) as payload:
             return await self.repo.create_blog_post(payload)
 

@@ -32,6 +32,7 @@ export interface DocGroup {
   parent_id: number | null;
   description: string | null;
   sort_order: number;
+  icon: string | null;
   image: string | null;
   example_link: string | null;
   is_active: boolean;
@@ -48,8 +49,10 @@ export interface DocGroupPayload {
   parent_id: number | null;
   description: string | null;
   sort_order: number;
+  icon: string | null;
   example_link: string | null;
   is_active: boolean;
+  imageFile?: File | null;
 }
 
 export interface DocContent {

@@ -10,15 +10,19 @@ import { Button } from "../components/utils/Button";
 import { GithubIcon, GithubIcon2, ArrowRightIcon, MenuIcon, XIcon } from "../components/utils/Icons";
 
 const NAV_LINKS = [
-  { label: "Guide", href: "/guide" },
+  { label: "Docs", href: "/docs" },
   { label: "API Reference", href: "/api-reference" },
   { label: "Examples", href: "/examples" },
   { label: "Community", href: "/community" },
+  { label: "Blog", href: "/blog" },
 ];
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
+
+  const isLinkActive = (href: string) =>
+    pathname === href || pathname?.startsWith(`${href}/`);
 
   // Hide the global marketing header on dedicated auth, admin, and dashboard screens
   if (
@@ -29,9 +33,11 @@ export function Header() {
     return null;
   }
 
+  const isDocsPage = pathname?.startsWith("/docs");
+
   return (
     <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-background/85 border-b border-border/80 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
+      <div className={`${isDocsPage ? "max-w-full" : "max-w-7xl"} mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4`}>
         {/* Left: Brand Logo */}
         <div className="flex items-center shrink-0">
           <Link href="/" className="flex items-center gap-2 group">
@@ -62,15 +68,28 @@ export function Header() {
         {/* Right: Nav items, GitHub, Theme, CTA */}
         <div className="hidden lg:flex items-center gap-6">
           <nav className="flex items-center gap-6">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.label}
-                href={link.href}
-                className="text-xs lg:text-sm font-medium text-foreground/80 hover:text-primary transition-colors"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const active = isLinkActive(link.href);
+              return (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative py-1 text-xs lg:text-sm transition-colors ${active
+                    ? "font-semibold text-primary"
+                    : "font-medium text-foreground/80 hover:text-primary"
+                    }`}
+                >
+                  <span>{link.label}</span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 -bottom-1 h-0.5 rounded-full bg-gradient-to-r from-primary to-secondary"
+                    />
+                  )}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-3 pl-2 border-l border-border">
@@ -101,14 +120,15 @@ export function Header() {
         {/* Mobile controls */}
         <div className="flex lg:hidden items-center gap-2">
           <ThemeToggle />
-          <Button
-            variant="primary"
-            size="sm"
-            href="/guide"
-            className="hidden sm:inline-flex text-xs px-3 py-1.5"
+          <a
+            href="https://github.com/obrainwave/swiftpy"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub Repository"
+            className="p-2 rounded-full text-foreground/80 hover:text-foreground hover:bg-background-alt transition-colors"
           >
-            Get Started
-          </Button>
+            <GithubIcon2 className="w-6 h-6" />
+          </a>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-lg text-foreground hover:bg-background-alt"
@@ -126,16 +146,29 @@ export function Header() {
             <SearchBar placeholder="Search documentation..." shortcut="" />
           </div>
           <nav className="flex flex-col gap-2">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.label}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 text-sm font-medium rounded-lg text-foreground/80 hover:text-primary hover:bg-background-alt transition-colors"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const active = isLinkActive(link.href);
+              return (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative rounded-lg px-3 py-2 text-sm transition-colors ${active
+                    ? "bg-gradient-to-r from-primary/[0.12] via-secondary/[0.06] to-transparent font-semibold text-primary"
+                    : "font-medium text-foreground/80 hover:bg-background-alt hover:text-primary"
+                    }`}
+                >
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-gradient-to-b from-primary to-secondary"
+                    />
+                  )}
+                  <span>{link.label}</span>
+                </Link>
+              );
+            })}
           </nav>
           <div className="mt-4 pt-4 border-t border-border flex items-center justify-between">
             <a

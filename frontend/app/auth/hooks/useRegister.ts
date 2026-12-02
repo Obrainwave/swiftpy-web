@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
-import type { AxiosError } from "axios";
+import { parseApiError } from "../../api/error";
 import { registerApi } from "../api/auth.api";
 import useAuthStore from "../stores/auth.store";
 import type { RegisterPayload } from "../types/auth.types";
@@ -74,26 +74,18 @@ export const useRegister = (): UseRegisterReturn => {
         router.push("/auth/account-verification");
       }
     } catch (err) {
-      const axiosErr = err as AxiosError<{
-        message?: string;
-        detail?: string;
-        errors?: Record<string, string | string[]>;
-      }>;
-
-      const data = axiosErr.response?.data;
-      if (data?.errors) {
-        const formatted: Record<string, string> = {};
-        for (const [key, val] of Object.entries(data.errors)) {
-          formatted[key] = Array.isArray(val) ? val[0] : val;
+      const parsed = parseApiError(
+        err,
+        "Registration failed. Please check your information and try again."
+      );
+      if (Object.keys(parsed.fieldErrors).length > 0) {
+        const mapped = { ...parsed.fieldErrors };
+        if (mapped.password_confirmation && !mapped.confirmPassword) {
+          mapped.confirmPassword = mapped.password_confirmation;
         }
-        setFieldErrors(formatted);
+        setFieldErrors(mapped);
       }
-
-      const message =
-        data?.message ??
-        data?.detail ??
-        "Registration failed. Please check your information and try again.";
-      setError(message);
+      setError(parsed.message);
     }
   };
 

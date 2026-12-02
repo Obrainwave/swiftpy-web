@@ -73,7 +73,7 @@ if __name__ == "__main__":
 
       {/* Code body with line numbers */}
       <div className="p-4 sm:p-6 overflow-x-auto text-[13px] sm:text-sm leading-relaxed">
-        <div className="flex">
+        <div className="flex min-w-0">
           {/* Line numbers */}
           <div className="select-none pr-4 sm:pr-6 text-right text-foreground-muted/40 font-mono text-xs sm:text-sm">
             <div>1</div>
@@ -89,7 +89,7 @@ if __name__ == "__main__":
           </div>
 
           {/* Syntax Highlighted Code */}
-          <div className="flex-1 font-mono">
+          <div className="flex-1 min-w-0 font-mono">
             <div>
               <span className="text-primary font-semibold">from</span>{" "}
               <span className="text-foreground">swiftpy</span>{" "}

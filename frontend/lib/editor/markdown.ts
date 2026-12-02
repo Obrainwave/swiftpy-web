@@ -3,10 +3,135 @@ import TurndownService from "turndown";
 import { gfm } from "@joplin/turndown-plugin-gfm";
 import { sanitizeHtml } from "./sanitize";
 
+const SEMANTIC_HTML_TAG_REGEX =
+  /<(?:h[1-6]|ul|ol|li|pre|table|thead|tbody|tr|th|td|blockquote|strong|em|a|img|code|hr)\b/i;
+
+/** Return true when clipboard HTML already contains structured rich-text elements. */
+export function hasSemanticHtmlMarkup(html: string): boolean {
+  return SEMANTIC_HTML_TAG_REGEX.test(html);
+}
+
+/** Detect raw Markdown syntax when pasting plain text or unstyled markup. */
+export function isLikelyMarkdown(text: string): boolean {
+  const normalized = text.replace(/\r\n?/g, "\n").trim();
+  if (!normalized) return false;
+
+  return (
+    /^#{1,6}\s+\S/m.test(normalized) ||
+    /^(`{3,}|~{3,})[a-zA-Z0-9_+-]*\s*$/m.test(normalized) ||
+    /^\s*(?:[-*+]|\d+\.)\s+\S/m.test(normalized) ||
+    /^>\s+\S/m.test(normalized) ||
+    /^\|?[\s:-]+\|[\s|:-]*$/m.test(normalized) ||
+    /^(?:\*{3,}|-{3,}|_{3,})\s*$/m.test(normalized) ||
+    /(?:\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|`[^`\n]+`|!?\[[^\]]+\]\([^)]+\))/.test(
+      normalized,
+    )
+  );
+}
+
+/** Restore block Markdown syntax when legacy content was saved with escaped line prefixes or fences. */
+export function normalizeEscapedMarkdownBlocks(markdown: string): string {
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  const normalized: string[] = [];
+  let inRealFence = false;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+
+    if (/^(?:`{3,}|~{3,})/.test(line.trim())) {
+      inRealFence = !inRealFence;
+      normalized.push(line);
+      continue;
+    }
+
+    if (inRealFence) {
+      normalized.push(line);
+      continue;
+    }
+
+    const escapedFenceOpen = line.match(/^\\`\\`\\`([a-zA-Z0-9_+-]*)\s*$/);
+    if (escapedFenceOpen) {
+      let closingIndex = -1;
+      for (let j = i + 1; j < lines.length; j += 1) {
+        if (/^\\`\\`\\`\s*$/.test(lines[j])) {
+          closingIndex = j;
+          break;
+        }
+      }
+
+      if (closingIndex !== -1) {
+        const innerRaw = lines.slice(i + 1, closingIndex);
+        while (innerRaw.length > 0 && innerRaw[0].trim() === "") {
+          innerRaw.shift();
+        }
+        while (
+          innerRaw.length > 0 &&
+          innerRaw[innerRaw.length - 1].trim() === ""
+        ) {
+          innerRaw.pop();
+        }
+        const nonEmpty = innerRaw.filter((entry) => entry.trim().length > 0);
+        const isTurndownParagraphSpaced =
+          nonEmpty.length > 1 &&
+          innerRaw.length === nonEmpty.length * 2 - 1 &&
+          innerRaw.every((entry, idx) =>
+            idx % 2 === 1 ? entry.trim() === "" : true,
+          );
+        const innerLines = (
+          isTurndownParagraphSpaced
+            ? innerRaw.filter((_, idx) => idx % 2 === 0)
+            : innerRaw
+        ).map((entry) => entry.replace(/\\([\\`*_{}[\]()#+\-.!])/g, "$1"));
+
+        normalized.push(`\`\`\`${escapedFenceOpen[1] || ""}`);
+        normalized.push(...innerLines);
+        normalized.push("```");
+        i = closingIndex;
+        continue;
+      }
+    }
+
+    const boldEscapedHeading = line.match(/^\*\*\\(#{1,6})\s+(.+?)\*\*$/);
+    if (boldEscapedHeading) {
+      normalized.push(`${boldEscapedHeading[1]} ${boldEscapedHeading[2]}`);
+      continue;
+    }
+
+    const escapedHeading = line.match(/^\\(#{1,6})\s+(.+)$/);
+    if (escapedHeading) {
+      normalized.push(`${escapedHeading[1]} ${escapedHeading[2]}`);
+      continue;
+    }
+
+    const escapedBullet = line.match(/^\\([-+*])\s+(.+)$/);
+    if (escapedBullet) {
+      normalized.push(`${escapedBullet[1]} ${escapedBullet[2]}`);
+      continue;
+    }
+
+    const escapedOrdered = line.match(/^(\d+)\\\.\s+(.+)$/);
+    if (escapedOrdered) {
+      normalized.push(`${escapedOrdered[1]}. ${escapedOrdered[2]}`);
+      continue;
+    }
+
+    const escapedQuote = line.match(/^\\>\s+(.+)$/);
+    if (escapedQuote) {
+      normalized.push(`> ${escapedQuote[1]}`);
+      continue;
+    }
+
+    normalized.push(line);
+  }
+
+  return normalized.join("\n");
+}
+
 export function markdownToHtml(markdown: string): string {
   if (!markdown.trim()) return "";
 
-  const rendered = marked.parse(markdown, { gfm: true, breaks: false });
+  const normalized = normalizeEscapedMarkdownBlocks(markdown);
+  const rendered = marked.parse(normalized, { gfm: true, breaks: false });
   return typeof rendered === "string" ? sanitizeHtml(rendered) : "";
 }
 
@@ -26,12 +151,16 @@ export function htmlToMarkdown(html: string): string {
     replacement: (_content, node) => {
       const pre = node as HTMLPreElement;
       const code = pre.querySelector("code");
-      const languageClass =
-        code?.getAttribute("class")?.match(/language-([\w+-]+)/)?.[1] ??
+      const rawLanguage =
+        code?.getAttribute("class")?.match(/\blanguage-([\w+-]+)/)?.[1] ??
         pre.getAttribute("data-language") ??
         "";
-      const source = code?.textContent ?? pre.textContent ?? "";
-      return `\n\n\`\`\`${languageClass}\n${source.replace(/\n$/, "")}\n\`\`\`\n\n`;
+      const languageClass = rawLanguage === "plaintext" ? "" : rawLanguage;
+      const source = (code?.textContent ?? pre.textContent ?? "").replace(
+        /\n$/,
+        "",
+      );
+      return `\n\n\`\`\`${languageClass}\n${source}\n\`\`\`\n\n`;
     },
   });
 

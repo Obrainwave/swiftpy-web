@@ -6,6 +6,7 @@ CONFIG = {
     "defaults": {
         "guard": env("AUTH_GUARD", "jwt"),
     },
+    "hydrate_user": True,
     "blacklist_enabled": env_bool("AUTH_BLACKLIST_ENABLED", True),
     "guards": {
         "jwt": {

@@ -13,7 +13,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { GradientButton } from "../../components/utils/GradientButton";
-import type { AxiosError } from "axios";
+import { getApiErrorMessage } from "../../api/error";
 import {
   useResendVerification,
   useVerifyAccount,
@@ -48,12 +48,9 @@ export default function AccountVerificationPage() {
       })
       .catch((err) => {
         if (mounted) {
-          const data = (err as AxiosError<{ message?: string; detail?: string }>)
-            .response?.data;
-          const msg = data?.message ??
-            data?.detail ??
-            "Verification link has expired or is invalid.";
-          setVerifyError(msg);
+          setVerifyError(
+            getApiErrorMessage(err, "Verification link has expired or is invalid.")
+          );
           setIsVerifying(false);
         }
       });
@@ -75,12 +72,12 @@ export default function AccountVerificationPage() {
       await resendVerification({ email: resendEmail.trim() });
       setResendSuccess(true);
     } catch (err: unknown) {
-      const msg =
-        (err as AxiosError<{ message?: string; detail?: string }>)
-          ?.response?.data?.message ??
-        (err as AxiosError<{ detail?: string }>)?.response?.data?.detail ??
-        "Failed to resend verification email. Please try again.";
-      setResendError(msg);
+      setResendError(
+        getApiErrorMessage(
+          err,
+          "Failed to resend verification email. Please try again."
+        )
+      );
     } finally {
       setIsResending(false);
     }

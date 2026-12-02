@@ -3,12 +3,12 @@ requires = ["setuptools>=75.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "backend"
+name = "swiftpy-web"
 version = "0.1.0"
 description = "A SwiftPY web application"
 requires-python = ">=3.12"
 dependencies = [
-    "swiftpy-framework>=0.3.1",
+    "swiftpy-framework>=0.4.1.post2",
     "uvicorn[standard]>=0.52.4",
     "asyncpg>=0.30.0",
     "redis>=8.1.0",
@@ -35,5 +35,16 @@ testpaths = ["tests"]
 [tool.mypy]
 strict = true
 explicit_package_bases = true
-follow_imports = "silent"
+
+[[tool.mypy.overrides]]
+module = ["asyncpg", "asyncpg.*", "aiosmtplib", "aiosmtplib.*", "jinja2", "jinja2.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["redis.*"]
+disallow_untyped_calls = false
+
+[tool.ruff.lint.per-file-ignores]
+"app/models/**/*.py" = ["RUF012"]
+"app/**/models/**/*.py" = ["RUF012"]
+"tests/**/*.py" = ["RUF012"]

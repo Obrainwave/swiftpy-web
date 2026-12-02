@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import axios from "axios";
 import Image from "next/image";
 import Link from "next/link";
 import { Mail, CircleAlert, CircleCheck, LoaderCircle, ArrowLeft } from "lucide-react";
 import { GradientButton } from "../../components/utils/GradientButton";
+import { getApiErrorMessage } from "../../api/error";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -21,9 +23,21 @@ export default function ForgotPasswordPage() {
       const { default: apiClient } = await import("../../api/interceptor");
       await apiClient.post("/auth/forgot-password", { email: email.trim() });
       setSubmitted(true);
-    } catch {
-      // Generic message — never confirm whether email exists.
-      setError("Something went wrong. Please try again shortly.");
+    } catch (err) {
+      if (
+        axios.isAxiosError(err) &&
+        (err.response?.status === 422 || err.response?.status === 429)
+      ) {
+        setError(
+          getApiErrorMessage(
+            err,
+            "Something went wrong. Please try again shortly."
+          )
+        );
+      } else {
+        // Generic message — never confirm whether email exists.
+        setError("Something went wrong. Please try again shortly.");
+      }
     } finally {
       setIsLoading(false);
     }

@@ -1,0 +1,142 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowRight, PenLine, Search } from "lucide-react";
+import { Button } from "@/app/components/utils/Button";
+import { Input } from "@/app/components/form/Input";
+import { useBlogCategories, useBlogPosts } from "../hooks/useBlog";
+import PostCard from "./PostCard";
+import BlogImage from "./BlogImage";
+
+export default function BlogListing() {
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const categoriesQuery = useBlogCategories();
+  const postsQuery = useBlogPosts(search.trim(), category);
+  const filtering = Boolean(search.trim() || category);
+  const allPosts = postsQuery.data ?? [];
+  const featured = !filtering ? allPosts[0] : undefined;
+  const posts = featured ? allPosts.slice(1) : allPosts;
+
+  return (
+    <div className="w-full bg-background">
+      <div className="mx-auto max-w-7xl px-4 pt-3 pb-10 sm:px-6 lg:px-8">
+        <h1 className="sr-only">SwiftPY blog</h1>
+        <div className="mb-4 flex justify-end">
+          <Button
+            type="button"
+            disabled
+            title="Posting is coming soon"
+            leftIcon={<PenLine className="h-4 w-4" />}
+          >
+            Post to blog
+          </Button>
+        </div>
+
+        {featured && (
+          <section aria-labelledby="featured-heading" className="border-y border-border py-5 sm:py-6">
+            <div className="grid items-stretch gap-6 md:grid-cols-5 md:gap-10">
+              <div className="flex flex-col items-start justify-between gap-6 py-1 md:col-span-2 md:py-3">
+                <div>
+                  <p id="featured-heading" className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
+                    Selected story
+                  </p>
+                  <h2 className="mt-4 max-w-md text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+                    <Link href={`/blog/${encodeURIComponent(featured.slug)}`} className="transition-colors hover:text-primary">
+                      {featured.title}
+                    </Link>
+                  </h2>
+                  <p className="mt-4 max-w-md text-sm leading-relaxed text-foreground-muted sm:text-base">
+                    {featured.excerpt}
+                  </p>
+                </div>
+                <div className="w-full max-w-xs">
+                  <p className="mb-4 text-xs font-medium text-foreground-muted">
+                    {featured.category}
+                  </p>
+                  <Link
+                    href={`/blog/${encodeURIComponent(featured.slug)}`}
+                    className="group flex items-center justify-between border-b border-foreground/30 pb-3 text-sm font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
+                  >
+                    Read the story
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </Link>
+                </div>
+              </div>
+              <Link
+                href={`/blog/${encodeURIComponent(featured.slug)}`}
+                aria-label={`Read ${featured.title}`}
+                className="group block aspect-[16/10] overflow-hidden rounded-2xl border border-border md:col-span-3 md:aspect-auto md:h-[310px] lg:h-[340px] xl:h-[400px]"
+              >
+                <div className="h-full transition-transform duration-300 group-hover:scale-105">
+                  <BlogImage src={featured.image || featured.thumbnail} alt="" style={featured.coverStyle} featured />
+                </div>
+              </Link>
+            </div>
+          </section>
+        )}
+
+        <section aria-labelledby="latest-heading" className="pt-10 sm:pt-12">
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
+                Articles
+              </p>
+              <h2 id="latest-heading" className="mt-2 text-2xl font-bold tracking-tight text-foreground">
+                Explore articles
+              </h2>
+            </div>
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+              <Input
+                type="search"
+                aria-label="Search posts"
+                placeholder="Search posts..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                leftIcon={<Search className="h-4 w-4" aria-hidden="true" />}
+                containerClassName="sm:w-56"
+              />
+              <label>
+                <span className="sr-only">Filter by category</span>
+                <select
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  disabled={categoriesQuery.isLoading || categoriesQuery.isError}
+                  className="w-full rounded-md border border-border bg-surface px-3.5 py-2.5 text-sm text-foreground outline-hidden transition-colors focus:border-secondary focus:ring-2 focus:ring-secondary/20 disabled:opacity-60 sm:w-44"
+                >
+                  <option value="">All categories</option>
+                  {categoriesQuery.data?.map((item) => (
+                    <option key={item.id} value={item.slug}>{item.name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
+          {categoriesQuery.isError && (
+            <p role="alert" className="mb-4 text-sm text-primary">
+              Could not load categories. <button type="button" className="underline" onClick={() => categoriesQuery.refetch()}>Try again</button>
+            </p>
+          )}
+          {postsQuery.isLoading ? (
+            <p role="status" className="text-sm text-foreground-muted">Loading articles...</p>
+          ) : postsQuery.isError ? (
+            <p role="alert" className="rounded-xl border border-border bg-background-alt p-6 text-sm text-foreground">
+              Could not load articles. <button type="button" className="text-primary underline" onClick={() => postsQuery.refetch()}>Try again</button>
+            </p>
+          ) : posts.length > 0 ? (
+            <div className="grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+              {posts.map((post) => (
+                <PostCard key={post.slug} post={post} />
+              ))}
+            </div>
+          ) : !featured ? (
+            <p className="rounded-xl border border-border bg-background-alt p-6 text-sm text-foreground-muted">
+              {filtering ? "No articles match your search and category." : "No articles are available yet. Check back soon."}
+            </p>
+          ) : null}
+        </section>
+      </div>
+    </div>
+  );
+}

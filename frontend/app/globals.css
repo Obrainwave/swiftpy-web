@@ -69,10 +69,34 @@ body {
   font-weight: 700;
 }
 
+.rich-text-editor h4,
+.published-content h4 {
+  margin: 1rem 0 0.45rem;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
 .rich-text-editor p,
 .published-content p {
   margin: 0.75rem 0;
   line-height: 1.75;
+}
+
+.rich-text-editor li,
+.published-content li {
+  margin: 0.25rem 0;
+  line-height: 1.7;
+}
+
+.rich-text-editor li > p,
+.published-content li > p {
+  margin: 0.15rem 0;
+}
+
+.rich-text-editor del,
+.published-content del {
+  color: var(--foreground-muted);
 }
 
 .rich-text-editor ul,
@@ -167,7 +191,27 @@ body {
 
 .rich-text-editor img,
 .published-content img {
+  display: block;
+  margin: 1rem 0;
   max-width: 100%;
   height: auto;
   border-radius: 0.75rem;
+}
+
+.rich-text-editor img.ProseMirror-selectednode {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.rich-text-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--foreground-muted);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.rich-text-editor .selectedCell {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
 }

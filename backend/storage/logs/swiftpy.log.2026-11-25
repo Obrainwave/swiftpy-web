@@ -1,0 +1,9 @@
+2026-11-25 22:20:44,947 [ERROR] swiftpy.core.exceptions: Unhandled exception during request processing
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/core/application.py", line 997, in dispatched_handler
+    res = await handler(controller_instance, **call_kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/app/http/controllers/doc_controller.py", line 11, in versions
+    versions = await service.get_doc_versions()
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'DocService' object has no attribute 'get_doc_versions'

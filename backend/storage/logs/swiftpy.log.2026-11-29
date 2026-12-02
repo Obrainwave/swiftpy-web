@@ -1,0 +1,101 @@
+2026-11-29 08:21:59,911 [WARNING] swiftpy.auth.jwt: Rejected revoked or reused refresh token (jti=4e48366b-c28b-4448-aabd-d924f666c880, sub=1)
+2026-11-29 08:21:59,918 [INFO] swiftpy.core.exceptions: HTTP 401 POST /v1/api/auth/refresh: Invalid or expired refresh token.
+2026-11-29 08:22:02,986 [ERROR] swiftpy.core.exceptions: Unhandled exception during request processing
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/core/application.py", line 1015, in dispatched_handler
+    res = await handler(**call_kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/routes/admin.py", line 235, in create_doc
+    doc = await service.create_doc(form.validated())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/app/services/admin/doc_service.py", line 41, in create_doc
+    doc = await self.repo.create_doc(data)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/app/repositories/admin/doc_repository.py", line 24, in create_doc
+    return await self.model.create(data)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/database/orm/model.py", line 2639, in create
+    row = await cls.query().insert_returning(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/database/orm/model.py", line 960, in insert_returning
+    return await self.builder.insert_returning(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/database/query_builder.py", line 2282, in insert_returning
+    row = await conn.fetchrow(sql, *values)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asyncpg/connection.py", line 775, in fetchrow
+    data = await self._execute(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asyncpg/connection.py", line 1904, in _execute
+    result, _ = await self.__execute(
+                ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asyncpg/connection.py", line 2003, in __execute
+    result, stmt = await self._do_execute(
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asyncpg/connection.py", line 2069, in _do_execute
+    result = await executor(stmt, timeout)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "asyncpg/protocol/protocol.pyx", line 197, in bind_execute
+asyncpg.exceptions.NotNullViolationError: null value in column "slug" of relation "docs" violates not-null constraint
+DETAIL:  Failing row contains (4, Routing, null, 2, 2, **\# Implementation Plan — Tiptap Editor for Next.js**
+
+  
+
+**..., t, 1, 2026-11-29 08:22:02.872508+00, 2026-11-29 08:22:02.872508+00, 0).
+2026-11-29 08:23:14,347 [WARNING] swiftpy.auth.jwt: Rejected revoked or reused refresh token (jti=4e48366b-c28b-4448-aabd-d924f666c880, sub=1)
+2026-11-29 08:23:14,347 [INFO] swiftpy.core.exceptions: HTTP 401 POST /v1/api/auth/refresh: Invalid or expired refresh token.
+2026-11-29 08:52:38,546 [INFO] swiftpy.core.exceptions: HTTP 404 GET /v1/api/storage/doc_contents/nonexistent.png: File not found
+2026-11-29 09:58:14,398 [INFO] swiftpy.core.exceptions: HTTP 404 GET /v1/api/docs/groups/routing: Group not found
+2026-11-29 10:37:27,301 [INFO] swiftpy.core.exceptions: HTTP 404 GET /v1/api/docs/content/introduction: Doc not found
+2026-11-29 10:42:36,636 [INFO] swiftpy.core.exceptions: HTTP 404 GET /v1/api/docs/content/introduction: Doc not found
+2026-11-29 11:22:35,425 [WARNING] swiftpy.auth.jwt: JWT authentication failed: Invalid token format: expected 3 segments separated by dots, got 1
+2026-11-29 11:23:27,749 [WARNING] swiftpy.auth.jwt: JWT authentication failed: Invalid token format: expected 3 segments separated by dots, got 1
+2026-11-29 11:23:52,705 [INFO] swiftpy.core.exceptions: HTTP 422 POST /v1/admin/blog/posts/create: The given data was invalid.
+2026-11-29 11:28:48,149 [INFO] swiftpy.core.exceptions: HTTP 422 POST /v1/admin/blog/posts/create: The given data was invalid.
+2026-11-29 11:29:12,748 [INFO] swiftpy.core.exceptions: HTTP 422 POST /v1/admin/blog/posts/create: The given data was invalid.
+2026-11-29 11:43:53,112 [ERROR] swiftpy.core.exceptions: Unhandled exception during request processing
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/core/application.py", line 1008, in dispatched_handler
+    res = await handler(controller_instance, **call_kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/app/http/controllers/admin/blog_controller.py", line 34, in create_category
+    validated = await request.validate({
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/http/request.py", line 728, in validate
+    result = await _validate_input(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/validator.py", line 870, in validate
+    return await validator.validate()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/validator.py", line 547, in validate
+    parsed = self.registry.parse_rules(rule_def)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/rules/registry.py", line 291, in parse_rules
+    rule = self.parse(item)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/rules/registry.py", line 254, in parse
+    raise ValueError(f"Unknown validation rule '{name}'")
+ValueError: Unknown validation rule 'max=255'
+2026-11-29 11:44:18,029 [ERROR] swiftpy.core.exceptions: Unhandled exception during request processing
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/core/application.py", line 1008, in dispatched_handler
+    res = await handler(controller_instance, **call_kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/app/http/controllers/admin/blog_controller.py", line 34, in create_category
+    validated = await request.validate({
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/http/request.py", line 728, in validate
+    result = await _validate_input(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/validator.py", line 870, in validate
+    return await validator.validate()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/validator.py", line 547, in validate
+    parsed = self.registry.parse_rules(rule_def)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/rules/registry.py", line 291, in parse_rules
+    rule = self.parse(item)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/rules/registry.py", line 254, in parse
+    raise ValueError(f"Unknown validation rule '{name}'")
+ValueError: Unknown validation rule 'file'

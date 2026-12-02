@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from swiftpy import Request
+from swiftpy.validation import validate
+from swiftpy import Request, ValidationException
 from swiftpy.auth import JWTGuard
 from swiftpy.http.exceptions import HttpException
 from swiftpy.http.response import Response
@@ -8,7 +9,7 @@ from swiftpy.http.router import RouteGroup, Router
 
 from app.services.admin.doc_version_service import DocVersionService
 from app.services.admin.doc_group_service import DocGroupService
-from app.http.handler.exceptions import ServerInternalException
+from app.http.handler.exceptions import ServerInternalException, RequestValidationException
 from app.http.requests.admin.doc_request import (
     DocGroupCreateRequest,
     DocGroupUpdateRequest,
@@ -26,7 +27,9 @@ from app.helpers.helpers import success
 router = Router(prefix="/v1/admin", middleware=[JWTGuard, AdminMiddleware])
 
 
-router.get("/account/profile", AccountController.profile)
+@router.group("/account")
+def register_account_routes(group: RouteGroup) -> None:
+    router.get("/profile", AccountController.profile)
 
 
 @router.group("/blog")
@@ -103,10 +106,21 @@ def register_docs_routes(group: RouteGroup) -> None:
 
     @group.put("/versions/{version_id}/update")
     async def update_version(
-        version_id: int, service: DocVersionService, form: DocVersionUpdateRequest
+        request: Request,
+        version_id: int, 
+        service: DocVersionService, 
     ) -> Response:
         try:
-            version = await service.update_doc_version(version_id, form.validated())
+
+            validated = await request.validate({
+                "version": f"required|str|unique:doc_versions,version,{version_id}",
+                "slug": f"nullable|str|unique:doc_versions,slug,{version_id}",
+                "sort_order": "nullable|int|min:0",
+                "description": "nullable|str",
+                "is_active": "nullable|bool",
+            })
+           
+            version = await service.update_doc_version(version_id, validated)
 
             return success("Documentation version updated successfully", version)
 
@@ -139,7 +153,11 @@ def register_docs_routes(group: RouteGroup) -> None:
 
         return success("Documentation group fetched successfully", group)
 
-    @group.post("/groups/create")
+    @group.post(
+        "/groups/create",
+        max_body_size=3 * 1024 * 1024,
+        max_content_length=3 * 1024 * 1024,
+    )
     async def create_group(
         request: Request, service: DocGroupService, form: DocGroupCreateRequest
     ) -> Response:
@@ -155,24 +173,39 @@ def register_docs_routes(group: RouteGroup) -> None:
                 f"An error occurred while creating the documentation group: {str(e)}"
             )
 
-    @group.put("/groups/{group_id}/update")
+    @group.put(
+        "/groups/{group_id}/update",
+        max_body_size=3 * 1024 * 1024,
+        max_content_length=3 * 1024 * 1024,
+    )
     async def update_group(
         request: Request,
         group_id: int, 
         service: DocGroupService, 
-        form: DocGroupUpdateRequest
+        # form: DocGroupUpdateRequest
     ) -> Response:
         
-        try:
+        # try:
+            validated = (await validate(request, {
+                "name": f"required|str|unique:doc_groups,name,{group_id}",
+                "slug": f"nullable|str|unique:doc_groups,slug,{group_id}",
+                "doc_version_id": "required|int|exists:doc_versions,id",
+                "parent_id": "nullable|int|exists:doc_groups,id",
+                "sort_order": "nullable|int|min:0",
+                "description": "nullable|str",
+                "icon": "required|str|max:64",
+                # "image": "nullable|str|max:255",
+                "example_link": "nullable|url",
+                "is_active": "nullable|bool",
+            })).raise_if_failed().validated()
             image = await request.file('image')
-            group = await service.update_doc_group(group_id, form.validated(), image)
+            group = await service.update_doc_group(group_id, validated, image)
 
             return success("Documentation group updated successfully", group)
-
-        except HttpException as e:
-            raise ServerInternalException(
-                f"An error occurred while updating the documentation group: {str(e)}"
-            )
+        # except HttpException as e:
+        #     raise ServerInternalException(
+        #         f"An error occurred while updating the documentation group: {str(e)}"
+        #     )
 
     @group.delete("/groups/{group_id}/delete")
     async def delete_group(group_id: int, service: DocGroupService) -> Response:
@@ -191,7 +224,7 @@ def register_docs_routes(group: RouteGroup) -> None:
         return success("Documentation docs fetched successfully", docs)
     
     @group.get("/contents/{doc_id}")
-    async def get_doc(doc_id: int, service: DocService):
+    async def get_doc(doc_id: int, service: DocService) -> Response:
         doc = await service.get_doc(doc_id)
         
         return success("Documentation content fetched successfully", doc)
@@ -210,10 +243,21 @@ def register_docs_routes(group: RouteGroup) -> None:
 
     @group.put("/contents/{doc_id}/update")
     async def update_doc(
-        doc_id: int, service: DocService, form: DocUpdateRequest
+        request: Request,
+        doc_id: int, 
+        service: DocService, 
     ) -> Response:
         try:
-            doc = await service.update_doc(doc_id, form.validated())
+            
+            validated = await request.validate({
+                "title": f"required|str|unique:docs,title,{doc_id}",
+                "slug": f"nullable|str|unique:docs,slug,{doc_id}",
+                "doc_group_id": "required|int|exists:doc_groups,id",
+                "sort_order": "nullable|int|min:0",
+                "content": "required|str",
+                "is_active": "nullable|bool",
+            })
+            doc = await service.update_doc(doc_id, validated)
 
             return success("Documentation doc updated successfully", doc)
 
@@ -233,3 +277,13 @@ def register_docs_routes(group: RouteGroup) -> None:
             raise ServerInternalException(
                 f"An error occurred while deleting the documentation doc: {str(e)}"
             )
+
+    @group.post(
+        "/media/upload",
+        max_body_size=3 * 1024 * 1024,
+        max_content_length=3 * 1024 * 1024,
+    )
+    async def upload_media(request: Request, service: DocService) -> Response:
+        image = await request.file("image")
+        uploaded = await service.upload_editor_image(image)
+        return success("Documentation image uploaded successfully", uploaded)

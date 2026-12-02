@@ -25,6 +25,6 @@ COPY . .
 RUN chown -R swiftpy:swiftpy /app
 
 USER swiftpy
-EXPOSE 8000
+EXPOSE 8888
 
-CMD ["swiftpy", "start", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+CMD ["swiftpy", "start", "--host", "0.0.0.0", "--port", "8888", "--reload"]

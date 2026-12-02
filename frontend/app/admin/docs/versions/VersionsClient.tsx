@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import {
   DocsError,
+  DocsFieldError,
   DocsModal,
   DocsPageHeader,
   DocsPanel,
@@ -11,7 +12,8 @@ import {
   FormActions,
   inputClassName,
 } from "../components/DocsUi";
-import { useVersions } from "../hooks";
+import { parseApiError } from "@/app/api/error";
+import { useAutoSlug, useVersions } from "../hooks";
 import type { DocVersion, DocVersionPayload } from "../types/docs.type";
 import { GradientButton } from "@/app/components/utils";
 import RichTextEditor from "@/app/components/editor/RichTextEditor";
@@ -30,6 +32,7 @@ export default function DocVersionsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<DocVersion | null>(null);
   const [formDescription, setFormDescription] = useState("");
+  const versionSlug = useAutoSlug();
 
   const filteredVersions = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -43,6 +46,7 @@ export default function DocVersionsPage() {
   const openCreate = () => {
     setEditing(null);
     setFormDescription("");
+    versionSlug.reset("", "");
     createVersion.reset();
     updateVersion.reset();
     setModalOpen(true);
@@ -51,6 +55,7 @@ export default function DocVersionsPage() {
   const openEdit = (version: DocVersion) => {
     setEditing(version);
     setFormDescription(version.description ?? "");
+    versionSlug.reset(version.version, version.slug ?? "");
     createVersion.reset();
     updateVersion.reset();
     setModalOpen(true);
@@ -79,9 +84,17 @@ export default function DocVersionsPage() {
     }
   };
 
+  const closeModal = () => {
+    setModalOpen(false);
+    createVersion.reset();
+    updateVersion.reset();
+  };
+
   const mutationError = createVersion.error ?? updateVersion.error;
-  const errorMessage =
-    error instanceof Error ? error.message : "Unable to load documentation versions.";
+  const parsedMutationError = mutationError
+    ? parseApiError(mutationError, "Unable to save the version.")
+    : null;
+  const fieldErrors = parsedMutationError?.fieldErrors ?? {};
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
@@ -102,6 +115,19 @@ export default function DocVersionsPage() {
           </GradientButton>
         }
       />
+
+      {error && (
+        <DocsError
+          error={error}
+          fallback="Unable to load documentation versions."
+        />
+      )}
+      {deleteVersion.error && (
+        <DocsError
+          error={deleteVersion.error}
+          fallback="Unable to delete the version."
+        />
+      )}
 
       <DocsPanel>
         <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -202,20 +228,18 @@ export default function DocVersionsPage() {
       {modalOpen && (
         <DocsModal
           title={editing ? "Edit version" : "Add version"}
-          onClose={() => setModalOpen(false)}
+          onClose={closeModal}
           wide
         >
-          <div className="items-center px-6 pt-4">
-          {error && <DocsError message={errorMessage} />}
           {mutationError && (
-            <DocsError message={mutationError.message || "Unable to save the version."} />
+            <div className="px-5 pt-4">
+              <DocsError
+                error={mutationError}
+                fallback="Unable to save the version."
+                scrollIntoViewOnChange
+              />
+            </div>
           )}
-          {deleteVersion.error && (
-            <DocsError
-              message={deleteVersion.error.message || "Unable to delete the version."}
-            />
-          )}
-          </div>
           <form onSubmit={submit} className="space-y-4 p-5">
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">Version name</span>
@@ -223,29 +247,34 @@ export default function DocVersionsPage() {
                 name="version"
                 required
                 minLength={5}
-                defaultValue={editing?.version ?? ""}
+                value={versionSlug.source}
+                onChange={(event) => versionSlug.handleSourceChange(event.target.value)}
                 className={inputClassName}
                 placeholder="e.g. SwiftPY 2.0"
               />
+              <DocsFieldError message={fieldErrors.version} />
             </label>
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">Slug</span>
               <input
                 name="slug"
-                defaultValue={editing?.slug ?? ""}
+                value={versionSlug.slug}
+                onChange={(event) => versionSlug.handleSlugChange(event.target.value)}
                 className={inputClassName}
                 placeholder="swiftpy-2"
               />
+              <DocsFieldError message={fieldErrors.slug} />
             </label>
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium">Description</span>
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium">Description</span>
               <RichTextEditor
                 key={`version-description-${editing?.id ?? "new"}`}
                 value={formDescription}
                 onChange={setFormDescription}
                 placeholder="Describe this documentation version..."
               />
-            </label>
+              <DocsFieldError message={fieldErrors.description} />
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium">Sort order</span>
@@ -256,19 +285,23 @@ export default function DocVersionsPage() {
                   defaultValue={editing?.sort_order ?? 0}
                   className={inputClassName}
                 />
+                <DocsFieldError message={fieldErrors.sort_order} />
               </label>
-              <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium">
-                <input
-                  type="checkbox"
-                  name="is_active"
-                  defaultChecked={editing?.is_active ?? true}
-                  className="h-4 w-4 accent-primary"
-                />
-                Active
-              </label>
+              <div className="space-y-1 self-end pb-2">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    name="is_active"
+                    defaultChecked={editing?.is_active ?? true}
+                    className="h-4 w-4 accent-primary"
+                  />
+                  Active
+                </label>
+                <DocsFieldError message={fieldErrors.is_active} />
+              </div>
             </div>
             <FormActions
-              onCancel={() => setModalOpen(false)}
+              onCancel={closeModal}
               pending={createVersion.isPending || updateVersion.isPending}
             />
           </form>

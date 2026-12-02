@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.schemas.admin.docs import DocCreate
 from typing import Any
 
 from swiftpy import NotFoundError
@@ -11,7 +12,7 @@ class DocRepository:
     """DocRepository data access repository."""
 
     def __init__(self) -> None:
-        self.model = Doc()
+        self.model = Doc
         
     async def get_doc(self, doc_id: int) -> Doc | None:
         return await self.model.with_('group').where('id', doc_id).first()
@@ -19,7 +20,7 @@ class DocRepository:
     async def get_docs(self) -> list[Doc]:
         return await self.model.with_('author', 'version', 'group').order_by('sort_order').get()
     
-    async def create_doc(self, data: dict[str, Any]) -> Doc:
+    async def create_doc(self, data: DocCreate) -> Doc:
         return await self.model.create(data)
 
     async def update_doc(self, doc_id: int, data: dict[str, Any]) -> Doc:
@@ -27,13 +28,7 @@ class DocRepository:
         if not doc:
             raise NotFoundError("Documentation content not found")
 
-        doc.title = data.title
-        doc.slug = data.slug
-        doc.doc_version_id = data.doc_version_id
-        doc.doc_group_id = data.doc_group_id
-        doc.content = data.content
-        doc.is_active = data.is_active
-        await doc.save()
+        await doc.update(data)
         
         return doc
     

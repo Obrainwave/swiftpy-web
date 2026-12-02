@@ -18,6 +18,7 @@ class DocGroup(Model):
     parent_id: int | None
     description: str | None
     sort_order: int
+    icon: str | None
     image: str | None
     example_link: str | None
     is_active: bool
