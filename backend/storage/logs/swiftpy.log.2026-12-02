@@ -1,0 +1,57 @@
+2026-12-02 12:12:49,099 [ERROR] swiftpy.core.exceptions: Unhandled exception during request processing
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/core/application.py", line 1008, in dispatched_handler
+    res = await handler(controller_instance, **call_kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/app/http/controllers/admin/blog_controller.py", line 34, in create_category
+    validated = await request.validate({
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/http/request.py", line 728, in validate
+    result = await _validate_input(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/validator.py", line 870, in validate
+    return await validator.validate()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/validator.py", line 547, in validate
+    parsed = self.registry.parse_rules(rule_def)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/rules/registry.py", line 291, in parse_rules
+    rule = self.parse(item)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/rules/registry.py", line 254, in parse
+    raise ValueError(f"Unknown validation rule '{name}'")
+ValueError: Unknown validation rule 'file'
+2026-12-02 12:16:26,756 [ERROR] swiftpy.core.exceptions: Unhandled exception during request processing
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/core/application.py", line 1008, in dispatched_handler
+    res = await handler(controller_instance, **call_kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/app/http/controllers/admin/blog_controller.py", line 34, in create_category
+    validated = await request.validate({
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/http/request.py", line 728, in validate
+    result = await _validate_input(
+             ^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/validator.py", line 870, in validate
+    return await validator.validate()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/validator.py", line 547, in validate
+    parsed = self.registry.parse_rules(rule_def)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/rules/registry.py", line 291, in parse_rules
+    rule = self.parse(item)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/swiftpy/validation/rules/registry.py", line 254, in parse
+    raise ValueError(f"Unknown validation rule '{name}'")
+ValueError: Unknown validation rule 'image'
+2026-12-02 13:34:47,928 [WARNING] swiftpy.auth.jwt: JWT authentication failed: Token has expired
+2026-12-02 17:33:50,239 [INFO] swiftpy.core.exceptions: HTTP 404 GET /v1/api/docs/content/introduction: Doc not found
+2026-12-02 17:58:45,453 [INFO] swiftpy.core.exceptions: HTTP 404 GET /v1/api/docs/content/introduction: Doc not found
+2026-12-02 19:06:27,220 [INFO] swiftpy.core.exceptions: HTTP 404 GET /v1/api/blog/posts/%20the-first-release: Blog post not found
+2026-12-02 19:06:43,712 [INFO] swiftpy.core.exceptions: HTTP 404 GET /v1/api/blog/posts/%20the-first-release: Blog post not found
+2026-12-02 19:13:13,091 [INFO] swiftpy.core.exceptions: HTTP 404 GET /v1/api/blog/posts/not-a-real-post: Blog post not found
+2026-12-02 20:29:45,068 [WARNING] swiftpy.auth.jwt: JWT authentication failed: Token has expired
+2026-12-02 20:29:45,229 [WARNING] swiftpy.auth.jwt: Rejected revoked or reused refresh token (jti=b7384865-f042-48ae-b6e8-55ebb4020f38, sub=1)
+2026-12-02 20:29:45,242 [INFO] swiftpy.core.exceptions: HTTP 401 POST /v1/api/auth/refresh: Invalid or expired refresh token.
+2026-12-02 20:35:48,017 [INFO] swiftpy.core.exceptions: HTTP 422 POST /v1/admin/blog/posts/create: The given data was invalid.
+2026-12-02 20:59:27,913 [INFO] swiftpy.core.exceptions: HTTP 404 GET /v1/api/docs/content/introduction: Doc not found

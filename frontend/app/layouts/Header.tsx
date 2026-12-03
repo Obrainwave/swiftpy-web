@@ -13,7 +13,7 @@ const NAV_LINKS = [
   { label: "Docs", href: "/docs" },
   { label: "API Reference", href: "/api-reference" },
   { label: "Examples", href: "/examples" },
-  { label: "Community", href: "/community" },
+  // { label: "Community", href: "/community" },
   { label: "Blog", href: "/blog" },
 ];
 

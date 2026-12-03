@@ -229,7 +229,7 @@ export default function DocVersionsPage() {
         <DocsModal
           title={editing ? "Edit version" : "Add version"}
           onClose={closeModal}
-          wide
+          wide={false}
         >
           {mutationError && (
             <div className="px-5 pt-4">
