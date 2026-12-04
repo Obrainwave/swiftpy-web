@@ -76,3 +76,55 @@ export interface DocContentPayload {
   doc_group_id: number;
   is_active: boolean;
 }
+
+export interface ApiReference {
+  id: number;
+  doc_id: number | null;
+  author_id: number | null;
+  name: string;
+  slug: string;
+  description: string | null;
+  class_name: string;
+  namespace: string | null;
+  import_file: string;
+  created_at: string;
+  updated_at: string;
+  doc?: DocContent | null;
+}
+
+export interface ApiReferencePayload {
+  doc_id: number | null;
+  name: string;
+  slug: string;
+  description: string | null;
+  class_name: string;
+  namespace: string | null;
+  import_file: string;
+}
+
+export interface CodeExample {
+  id: number;
+  doc_id: number | null;
+  author_id: number | null;
+  title: string;
+  slug: string;
+  icon: string | null;
+  code: string;
+  content: string | null;
+  github_url: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  doc?: DocContent | null;
+}
+
+export interface CodeExamplePayload {
+  doc_id: number | null;
+  title: string;
+  slug: string;
+  icon: string | null;
+  code: string;
+  content: string | null;
+  github_url: string | null;
+  is_active: boolean;
+}

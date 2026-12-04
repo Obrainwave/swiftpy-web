@@ -1,6 +1,10 @@
 import apiClient from "../../../api/interceptor";
 import type {
   ApiResponse,
+  ApiReference,
+  ApiReferencePayload,
+  CodeExample,
+  CodeExamplePayload,
   DocContent,
   DocContentPayload,
   DocGroup,
@@ -109,6 +113,42 @@ export const updateDocContentApi = ({
   );
 export const deleteDocContentApi = (id: number) =>
   deleteData(`/admin/docs/contents/${id}/delete`);
+
+export const getApiReferencesApi = () =>
+  getData<ApiReference[]>("/admin/docs/api-references");
+export const createApiReferenceApi = (payload: ApiReferencePayload) =>
+  postData<ApiReference, ApiReferencePayload>(
+    "/admin/docs/api-references/create",
+    payload
+  );
+export const updateApiReferenceApi = ({
+  id,
+  ...payload
+}: ApiReferencePayload & { id: number }) =>
+  putData<ApiReference, ApiReferencePayload>(
+    `/admin/docs/api-references/${id}/update`,
+    payload
+  );
+export const deleteApiReferenceApi = (id: number) =>
+  deleteData(`/admin/docs/api-references/${id}/delete`);
+
+export const getCodeExamplesApi = () =>
+  getData<CodeExample[]>("/admin/docs/code-examples");
+export const createCodeExampleApi = (payload: CodeExamplePayload) =>
+  postData<CodeExample, CodeExamplePayload>(
+    "/admin/docs/code-examples/create",
+    payload
+  );
+export const updateCodeExampleApi = ({
+  id,
+  ...payload
+}: CodeExamplePayload & { id: number }) =>
+  putData<CodeExample, CodeExamplePayload>(
+    `/admin/docs/code-examples/${id}/update`,
+    payload
+  );
+export const deleteCodeExampleApi = (id: number) =>
+  deleteData(`/admin/docs/code-examples/${id}/delete`);
 
 export async function uploadDocMediaApi(
   file: File

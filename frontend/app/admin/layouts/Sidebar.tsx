@@ -6,6 +6,8 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   ChartColumn,
+  BookOpen,
+  Code2,
   CircleUserRound,
   FileText,
   FolderTree,
@@ -80,8 +82,9 @@ const NAV_SECTIONS: NavSection[] = [
         name: "Users",
         icon: Users,
         children: [
-          { name: "Users", href: "/admin/users" },
-          { name: "Admins", href: "/admin/admins" },
+          { name: "Users", href: "/admin/users/members" },
+          { name: "Admins", href: "/admin/users/admins" },
+          { name: "Authors", href: "/admin/users/authors" },
         ],
       },
       {
@@ -108,6 +111,16 @@ const NAV_SECTIONS: NavSection[] = [
         name: "Contents",
         href: "/admin/docs/contents",
         icon: FileText,
+      },
+      {
+        name: "API References",
+        href: "/admin/api-reference",
+        icon: BookOpen,
+      },
+      {
+        name: "Code Examples",
+        href: "/admin/code-examples",
+        icon: Code2,
       },
     ],
   },

@@ -1,11 +1,13 @@
 import apiClient from "@/app/api/interceptor";
 import type {
+  BlogAuthorOption,
   BlogCategory,
   BlogCategoryPayload,
   BlogComment,
   BlogCommentPayload,
   BlogPost,
   BlogPostPayload,
+  BlogPostView,
 } from "../types/blog.type";
 
 interface ApiResponse<T> {
@@ -68,6 +70,8 @@ export async function updateBlogCategoryApi({
 
 export const getBlogCategoriesApi = () =>
   getData<BlogCategory[]>("/admin/blog/categories");
+export const getBlogAuthorsApi = () =>
+  getData<BlogAuthorOption[]>("/admin/users/authors");
 export const deleteBlogCategoryApi = (id: number) =>
   deleteData(`/admin/blog/categories/${id}/delete`);
 
@@ -81,6 +85,7 @@ function buildPostBody(
   body.append("title", fields.title);
   body.append("slug", fields.slug);
   body.append("blog_category_id", String(fields.blog_category_id));
+  if (fields.author_id) body.append("author_id", String(fields.author_id));
   body.append("excerpt", fields.excerpt);
   body.append("content", fields.content);
   body.append("sort_order", String(fields.sort_order));
@@ -120,6 +125,10 @@ export async function updateBlogPostApi({
 }
 
 export const getBlogPostsApi = () => getData<BlogPost[]>("/admin/blog/posts");
+export const getBlogPostApi = (id: number) =>
+  getData<BlogPost>(`/admin/blog/posts/${id}`);
+export const getBlogPostViewsApi = (id: number) =>
+  getData<BlogPostView[]>(`/admin/blog/posts/${id}/views`);
 export const deleteBlogPostApi = (id: number) =>
   deleteData(`/admin/blog/posts/${id}/delete`);
 

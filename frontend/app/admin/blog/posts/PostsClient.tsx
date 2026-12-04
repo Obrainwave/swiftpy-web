@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
-import { ImagePlus, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Eye, ImagePlus, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import Link from "next/link";
 import RichTextEditor from "@/app/components/editor/RichTextEditor";
 import { useAutoSlug } from "@/app/admin/docs/hooks/useAutoSlug";
 import { parseApiError } from "@/app/api/error";
@@ -16,7 +17,7 @@ import {
   FormActions,
   inputClassName,
 } from "../components/BlogUi";
-import { useBlogCategories, useBlogPosts } from "../hooks/useBlog";
+import { useBlogAuthors, useBlogCategories, useBlogPosts } from "../hooks/useBlog";
 import type {
   BlogPost,
   BlogPostPayload,
@@ -50,6 +51,7 @@ export default function PostsClient() {
     isLoading: categoriesLoading,
     error: categoriesError,
   } = useBlogCategories();
+  const { authors } = useBlogAuthors();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -136,6 +138,7 @@ export default function PostsClient() {
       title: titleSlug.source.trim(),
       slug: titleSlug.slug.trim(),
       blog_category_id: Number(values.get("blog_category_id")),
+      author_id: Number(values.get("author_id")) || null,
       excerpt: String(values.get("excerpt") ?? "").trim(),
       content,
       sort_order: Number(values.get("sort_order") ?? 0),
@@ -263,12 +266,13 @@ export default function PostsClient() {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-sm">
+          <table className="w-full min-w-[920px] text-left text-sm">
             <thead className="bg-background-alt text-xs uppercase tracking-wide text-foreground-muted">
               <tr>
                 <th className="px-5 py-3 font-semibold">Post</th>
                 <th className="px-5 py-3 font-semibold">Category</th>
                 <th className="px-5 py-3 font-semibold">Status</th>
+                <th className="px-5 py-3 text-right font-semibold">Views</th>
                 <th className="px-5 py-3 font-semibold">Updated</th>
                 <th className="px-5 py-3 text-right font-semibold">Actions</th>
               </tr>
@@ -276,13 +280,13 @@ export default function PostsClient() {
             <tbody className="divide-y divide-border">
               {isLoading || categoriesLoading ? (
                 <tr>
-                  <td colSpan={5} className="px-5 py-12 text-center text-foreground-muted">
+                  <td colSpan={6} className="px-5 py-12 text-center text-foreground-muted">
                     Loading posts...
                   </td>
                 </tr>
               ) : filteredPosts.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-5 py-12 text-center text-foreground-muted">
+                  <td colSpan={6} className="px-5 py-12 text-center text-foreground-muted">
                     {search || statusFilter !== "all" || categoryFilter !== "all"
                       ? "No posts match these filters."
                       : "No posts yet."}
@@ -323,11 +327,21 @@ export default function PostsClient() {
                       <td className="px-5 py-4">
                         <BlogStatus status={post.status} />
                       </td>
+                      <td className="px-5 py-4 text-right tabular-nums text-foreground-muted">
+                        {(post.views ?? 0).toLocaleString()}
+                      </td>
                       <td className="px-5 py-4 whitespace-nowrap text-foreground-muted">
                         {formatDate(post.updated_at)}
                       </td>
                       <td className="px-5 py-4">
                         <div className="flex justify-end gap-1">
+                          <Link
+                            href={`/admin/blog/posts/${post.id}`}
+                            aria-label={`View ${post.title}`}
+                            className="rounded-lg p-2 text-foreground-muted transition hover:bg-background-alt hover:text-foreground"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Link>
                           <button
                             type="button"
                             onClick={() => openForm(post)}
@@ -406,6 +420,23 @@ export default function PostsClient() {
               </label>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
+              <label className="block space-y-1.5 sm:col-span-3">
+                <span className="text-sm font-medium">Author</span>
+                <select
+                  key={`${editing?.id ?? "new"}-${authors.length}`}
+                  name="author_id"
+                  defaultValue={editing?.author_id ?? ""}
+                  className={inputClassName}
+                >
+                  <option value="">Me (current user)</option>
+                  {authors.map((author) => (
+                    <option key={author.id} value={author.user_id}>
+                      {author.display_name || author.name}
+                    </option>
+                  ))}
+                </select>
+                <DocsFieldError message={fieldErrors.author_id} />
+              </label>
               <label className="block space-y-1.5 sm:col-span-2">
                 <span className="text-sm font-medium">Category</span>
                 <select

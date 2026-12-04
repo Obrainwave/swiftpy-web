@@ -5,8 +5,11 @@ import {
   deleteBlogCategoryApi,
   deleteBlogCommentApi,
   deleteBlogPostApi,
+  getBlogAuthorsApi,
   getBlogCategoriesApi,
   getBlogCommentsApi,
+  getBlogPostApi,
+  getBlogPostViewsApi,
   getBlogPostsApi,
   updateBlogCategoryApi,
   updateBlogCommentApi,
@@ -18,6 +21,14 @@ const BLOG_QUERY_KEY = ["admin-blog"];
 function useRefreshBlog() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: BLOG_QUERY_KEY });
+}
+
+export function useBlogAuthors() {
+  const query = useQuery({
+    queryKey: [...BLOG_QUERY_KEY, "authors"],
+    queryFn: getBlogAuthorsApi,
+  });
+  return { ...query, authors: query.data ?? [] };
 }
 
 export function useBlogCategories() {
@@ -48,6 +59,22 @@ export function useBlogPosts() {
     updatePost: useMutation({ mutationFn: updateBlogPostApi, onSuccess: refresh }),
     deletePost: useMutation({ mutationFn: deleteBlogPostApi, onSuccess: refresh }),
   };
+}
+
+export function useBlogPost(id: number) {
+  return useQuery({
+    queryKey: [...BLOG_QUERY_KEY, "post", id],
+    queryFn: () => getBlogPostApi(id),
+    enabled: Number.isFinite(id),
+  });
+}
+
+export function useBlogPostViews(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: [...BLOG_QUERY_KEY, "post", id, "views"],
+    queryFn: () => getBlogPostViewsApi(id),
+    enabled: enabled && Number.isFinite(id),
+  });
 }
 
 export function useBlogComments() {

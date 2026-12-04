@@ -67,6 +67,10 @@ class BlogController:
     async def get_post(self, post_id: int, service: BlogPostService) -> Response:
         return success("Blog post fetched successfully", await service.get_blog_post(post_id))
 
+    async def post_views(self, post_id: int, service: BlogPostService) -> Response:
+        views = await service.get_blog_post_views(post_id)
+        return success("Blog post views fetched successfully", views)
+
     async def create_post(
         self, request: Request, form: BlogPostCreateRequest, service: BlogPostService
     ) -> Response:

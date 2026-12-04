@@ -1,0 +1,15 @@
+from __future__ import annotations
+
+
+class ApiReferenceRepository:
+    """ApiReferenceRepository data access repository.
+
+    Example:
+        model = YourModel
+
+        async def all(self) -> list[YourModel]:
+            return await self.model.order_by("id").get()
+    """
+
+    def __init__(self) -> None:
+        pass

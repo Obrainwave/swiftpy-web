@@ -2,11 +2,13 @@ from __future__ import annotations
 
 from swiftpy.auth import auth
 from typing import Any
+from app.helpers.helpers import estimate_read_time
 
 from swiftpy import NotFoundError, ValidationError
 from swiftpy.filesystem import UploadedFile
 
 from app.models.blog_post import BlogPost
+from app.models.blog_post_view import BlogPostView
 from app.repositories.admin.blog_post_repository import BlogPostRepository
 from app.services.admin.blog_image_uploads import (
     delete_replaced_blog_images,
@@ -29,6 +31,10 @@ class BlogPostService:
             raise NotFoundError("Blog post not found")
         return post
 
+    async def get_blog_post_views(self, post_id: int) -> list[BlogPostView]:
+        await self.get_blog_post(post_id)
+        return await self.repo.get_blog_post_views(post_id)
+
     async def create_blog_post(
         self,
         data: dict[str, Any],
@@ -44,7 +50,11 @@ class BlogPostService:
         if image is not None:
             uploads["image"] = (image, "uploads/blog_posts")
 
-        data["author_id"] = auth().user().id
+        if not data.get("author_id"):
+            data["author_id"] = auth().user().id
+        data["read_time"] = estimate_read_time(data.get("content", ""))
+        if "is_featured" not in data:
+            data["is_featured"] = False
         async with store_blog_images(data, uploads) as payload:
             return await self.repo.create_blog_post(payload)
 
@@ -64,6 +74,14 @@ class BlogPostService:
             uploads["thumbnail"] = (thumbnail, "uploads/blog_posts/thumbnails")
         if image is not None:
             uploads["image"] = (image, "uploads/blog_posts")
+        
+        if not data.get("author_id"):
+            data.pop("author_id", None)
+        data["read_time"] = estimate_read_time(data.get("content", ""))
+        
+        if "is_featured" not in data:
+            data["is_featured"] = False
+            
         async with store_blog_images(data, uploads) as payload:
             post = await self.repo.update_blog_post(post_id, payload)
         if previous:

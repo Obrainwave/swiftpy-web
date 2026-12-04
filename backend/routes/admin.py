@@ -5,7 +5,10 @@ from swiftpy.http.router import RouteGroup, Router
 
 from app.http.middleware.admin_middleware import AdminMiddleware
 from app.http.controllers.admin.account_controller import AccountController
+from app.http.controllers.admin.api_reference_controller import ApiReferenceController
+from app.http.controllers.admin.author_controller import AuthorController
 from app.http.controllers.admin.blog_controller import BlogController
+from app.http.controllers.admin.code_example_controller import CodeExampleController
 from app.http.controllers.admin.doc_controller import DocController
 
 router = Router(prefix="/v1/admin", middleware=[JWTGuard, AdminMiddleware])
@@ -39,6 +42,7 @@ def register_blog_routes(group: RouteGroup) -> None:
 
     group.get("/posts", BlogController.posts)
     group.get("/posts/{post_id}", BlogController.get_post)
+    group.get("/posts/{post_id}/views", BlogController.post_views)
     group.post(
         "/posts/create",
         BlogController.create_post,
@@ -58,6 +62,25 @@ def register_blog_routes(group: RouteGroup) -> None:
     group.post("/comments/create", BlogController.create_comment)
     group.put("/comments/{comment_id}/update", BlogController.update_comment)
     group.delete("/comments/{comment_id}/delete", BlogController.delete_comment)
+
+
+@router.group("/users")
+def register_author_routes(group: RouteGroup) -> None:
+    group.get("/authors", AuthorController.authors)
+    group.get("/authors/{author_id}", AuthorController.get_author)
+    group.post(
+        "/authors/create",
+        AuthorController.create_author,
+        max_body_size=3 * 1024 * 1024,
+        max_content_length=3 * 1024 * 1024,
+    )
+    group.put(
+        "/authors/{author_id}/update",
+        AuthorController.update_author,
+        max_body_size=3 * 1024 * 1024,
+        max_content_length=3 * 1024 * 1024,
+    )
+    group.delete("/authors/{author_id}/delete", AuthorController.delete_author)
 
 
 @router.group("/docs")
@@ -95,4 +118,28 @@ def register_docs_routes(group: RouteGroup) -> None:
         DocController.upload_media,
         max_body_size=3 * 1024 * 1024,
         max_content_length=3 * 1024 * 1024,
+    )
+
+    group.get("/api-references", ApiReferenceController.references)
+    group.get("/api-references/{reference_id}", ApiReferenceController.get_reference)
+    group.post("/api-references/create", ApiReferenceController.create_reference)
+    group.put(
+        "/api-references/{reference_id}/update",
+        ApiReferenceController.update_reference,
+    )
+    group.delete(
+        "/api-references/{reference_id}/delete",
+        ApiReferenceController.delete_reference,
+    )
+
+    group.get("/code-examples", CodeExampleController.examples)
+    group.get("/code-examples/{example_id}", CodeExampleController.get_example)
+    group.post("/code-examples/create", CodeExampleController.create_example)
+    group.put(
+        "/code-examples/{example_id}/update",
+        CodeExampleController.update_example,
+    )
+    group.delete(
+        "/code-examples/{example_id}/delete",
+        CodeExampleController.delete_example,
     )

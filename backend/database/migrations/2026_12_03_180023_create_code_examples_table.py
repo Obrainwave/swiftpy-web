@@ -11,11 +11,13 @@ class CreateCodeExamplesTable(Migration):
             table.big_integer("author_id").unsigned().nullable().index()
             table.string("title")
             table.string("slug").unique()
-            table.text("content")
+            table.text("code")
+            table.text("content").nullable()
+            table.string("icon", length=50).nullable()
             table.string("github_url").nullable()
             table.boolean("is_active").default(True)
             table.timestamps()
-            
+
             table.foreign_key(
                 column="doc_id",
                 references="id",

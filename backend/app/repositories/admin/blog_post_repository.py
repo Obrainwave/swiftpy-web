@@ -5,6 +5,7 @@ from typing import Any
 from swiftpy import NotFoundError
 
 from app.models.blog_post import BlogPost
+from app.models.blog_post_view import BlogPostView
 
 
 class BlogPostRepository:
@@ -15,9 +16,17 @@ class BlogPostRepository:
 
     async def get_blog_post(self, post_id: int) -> BlogPost | None:
         return await (
-            self.model.with_("author", "category", "comments")
+            self.model.with_("author", "category", "comments.user")
             .where("id", post_id)
             .first()
+        )
+
+    async def get_blog_post_views(self, post_id: int) -> list[BlogPostView]:
+        return await (
+            BlogPostView.with_("user")
+            .where("blog_post_id", post_id)
+            .latest("created_at")
+            .get()
         )
 
     async def get_blog_posts(self) -> list[BlogPost]:

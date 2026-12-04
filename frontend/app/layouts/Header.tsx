@@ -12,7 +12,7 @@ import { GithubIcon, GithubIcon2, ArrowRightIcon, MenuIcon, XIcon } from "../com
 const NAV_LINKS = [
   { label: "Docs", href: "/docs" },
   { label: "API Reference", href: "/api-reference" },
-  { label: "Examples", href: "/examples" },
+  { label: "Examples", href: "/code-examples" },
   // { label: "Community", href: "/community" },
   { label: "Blog", href: "/blog" },
 ];

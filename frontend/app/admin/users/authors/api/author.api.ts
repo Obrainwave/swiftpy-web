@@ -1,0 +1,82 @@
+import apiClient from "@/app/api/interceptor";
+import type {
+  Author,
+  AuthorCreatePayload,
+  AuthorPayload,
+  CreatedAuthor,
+} from "../types/author.type";
+
+interface ApiResponse<T> {
+  data: T;
+}
+
+const TEXT_FIELDS = [
+  "email",
+  "username",
+  "password",
+  "name",
+  "display_name",
+  "specialty",
+  "bio",
+  "github_url",
+  "linkedin_url",
+  "twitter_url",
+  "website_url",
+  "youtube_url",
+  "facebook_url",
+] as const;
+
+function buildAuthorBody(
+  payload: AuthorPayload & Partial<AuthorCreatePayload>
+): FormData | Record<string, unknown> {
+  const { displayPictureFile, ...fields } = payload;
+  if (!displayPictureFile) return fields;
+
+  const body = new FormData();
+  for (const key of TEXT_FIELDS) {
+    const value = fields[key];
+    if (value) body.append(key, value);
+  }
+  body.append("display_picture", displayPictureFile);
+  return body;
+}
+
+const multipart = (body: FormData | Record<string, unknown>) =>
+  body instanceof FormData ? { headers: { "Content-Type": undefined } } : undefined;
+
+export async function getAuthorsApi(): Promise<Author[]> {
+  const { data } = await apiClient.get<ApiResponse<Author[]>>("/admin/users/authors");
+  return data.data;
+}
+
+export async function createAuthorApi(
+  payload: AuthorCreatePayload
+): Promise<CreatedAuthor> {
+  const body = buildAuthorBody(payload);
+  const { data } = await apiClient.post<ApiResponse<CreatedAuthor>>(
+    "/admin/users/authors/create",
+    body,
+    multipart(body)
+  );
+  return data.data;
+}
+
+export async function updateAuthorApi({
+  id,
+  ...payload
+}: AuthorPayload & { id: number }): Promise<Author> {
+  const body = buildAuthorBody(payload);
+  const { data } = await apiClient.put<ApiResponse<Author>>(
+    `/admin/users/authors/${id}/update`,
+    body,
+    multipart(body)
+  );
+  return data.data;
+}
+
+export async function deleteAuthorApi(id: number): Promise<boolean> {
+  const { data } = await apiClient.delete<ApiResponse<boolean>>(
+    `/admin/users/authors/${id}/delete`
+  );
+  return data.data;
+}

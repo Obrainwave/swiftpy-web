@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from app.http.controllers.doc_controller import DocController
 from app.http.controllers.blog_controller import BlogController
+from app.http.controllers.code_example_controller import CodeExampleController
 from swiftpy.http.request import Request
 from swiftpy.http.response import Response, json_response
 from swiftpy.http.router import RouteGroup, Router
@@ -51,6 +52,12 @@ def register_blog_routes(group: RouteGroup) -> None:
     group.get("/categories", BlogController.categories)
     group.get("/posts", BlogController.posts)
     group.get("/posts/{slug}", BlogController.post)
+
+
+@router.group("/code-examples")
+def register_code_example_routes(group: RouteGroup) -> None:
+    group.get("", CodeExampleController.index)
+    group.get("/{slug}", CodeExampleController.show)
 
 
 @router.group("/docs")

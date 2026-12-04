@@ -20,6 +20,38 @@ services:
       redis:
         condition: service_healthy
 
+  worker:
+    build: .
+    command:
+      [
+        "swiftpy",
+        "queue:work",
+        "--app",
+        "main:app",
+        "--queue",
+        "default,emails",
+        "--concurrency",
+        "4",
+        "--timeout",
+        "60",
+      ]
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    volumes:
+      - .:/app
+    stop_grace_period: 65s
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   postgres:
     image: pgvector/pgvector:pg16
     ports:

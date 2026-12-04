@@ -57,7 +57,7 @@ export default function BlogPostDetail({ slug }: { slug: string }) {
   return (
     <div className="w-full bg-background">
       <title>{`${post.title} — SwiftPY Blog`}</title>
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-4 pb-10 sm:px-6 lg:px-8">
         <Link
           href="/blog"
           className="inline-flex items-center gap-2 text-sm font-semibold text-foreground-muted transition-colors hover:text-primary"
@@ -65,7 +65,7 @@ export default function BlogPostDetail({ slug }: { slug: string }) {
           <ArrowLeft className="h-4 w-4" />
           All articles
         </Link>
-        <div className="mt-8 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-16">
+        <div className="mt-4 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-16">
           <div className="min-w-0">
             <header>
               <p className="inline-flex rounded-md bg-primary/10 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-primary">
@@ -77,8 +77,14 @@ export default function BlogPostDetail({ slug }: { slug: string }) {
               <p className="mt-4 max-w-2xl text-base leading-relaxed text-foreground-muted sm:text-lg">
                 {post.excerpt}
               </p>
-              <p className="mt-4 text-xs font-medium text-foreground-muted">
-                {post.author.name}
+              <p className="flex flex-row items-center mt-4 text-xs font-medium text-foreground-muted gap-2">
+                <span className="font-semibold text-foreground">{post.author.name}</span>
+                {post.readingTime && (
+                  <>
+                    <span className="text-foreground-muted"> • </span>
+                    <span className="text-foreground-muted">{post.readingTime}</span>
+                  </>
+                )}
               </p>
             </header>
 

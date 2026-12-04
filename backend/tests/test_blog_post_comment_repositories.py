@@ -22,7 +22,7 @@ class BlogPostCommentRepositoryTests(unittest.IsolatedAsyncioTestCase):
                 "blog_posts",
                 {"title": "Original", "slug": "original", "image": "old.png"},
                 {"title": "Updated", "image": None},
-                ("author", "category", "comments"),
+                ("author", "category", "comments.user"),
                 ("author", "category"),
                 "sort_order",
             ),

@@ -18,7 +18,10 @@ class BlogPost(Model):
     author_id: int
     excerpt: str
     content: str
+    read_time: str | None
+    is_featured: bool
     sort_order: int
+    views: int | None
     tags: str | None
     canonical_url: str | None
     meta_title: str | None

@@ -1,0 +1,357 @@
+"use client";
+
+import { useMemo, useState, type FormEvent } from "react";
+import { BookOpen, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import {
+  DocsError,
+  DocsFieldError,
+  DocsModal,
+  DocsPageHeader,
+  DocsPanel,
+  FormActions,
+  inputClassName,
+} from "@/app/admin/docs/components/DocsUi";
+import { parseApiError } from "@/app/api/error";
+import { useAutoSlug, useApiReferences, useContents } from "@/app/admin/docs/hooks";
+import type {
+  ApiReference,
+  ApiReferencePayload,
+} from "@/app/admin/docs/types/docs.type";
+
+export default function ApiReferenceClient() {
+  const {
+    references,
+    isLoading,
+    error,
+    createReference,
+    updateReference,
+    deleteReference,
+  } = useApiReferences();
+  const {
+    contents,
+    isLoading: contentsLoading,
+    error: contentsError,
+  } = useContents();
+  const [search, setSearch] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<ApiReference | null>(null);
+  const nameSlug = useAutoSlug();
+
+  const filteredReferences = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return references.filter((reference) =>
+      [
+        reference.name,
+        reference.slug,
+        reference.class_name,
+        reference.namespace ?? "",
+        reference.import_file,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(term)
+    );
+  }, [references, search]);
+
+  const openForm = (reference?: ApiReference) => {
+    setEditing(reference ?? null);
+    nameSlug.reset(reference?.name ?? "", reference?.slug ?? "");
+    createReference.reset();
+    updateReference.reset();
+    setModalOpen(true);
+  };
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    const docValue = String(values.get("doc_id") ?? "");
+    const payload: ApiReferencePayload = {
+      doc_id: docValue ? Number(docValue) : null,
+      name: nameSlug.source.trim(),
+      slug: nameSlug.slug.trim(),
+      description: String(values.get("description") ?? "").trim() || null,
+      class_name: String(values.get("class_name") ?? "").trim(),
+      namespace: String(values.get("namespace") ?? "").trim() || null,
+      import_file: String(values.get("import_file") ?? "").trim(),
+    };
+
+    if (editing) {
+      updateReference.mutate(
+        { id: editing.id, ...payload },
+        { onSuccess: () => setModalOpen(false) }
+      );
+    } else {
+      createReference.mutate(payload, { onSuccess: () => setModalOpen(false) });
+    }
+  };
+
+  const closeModal = () => {
+    setModalOpen(false);
+    createReference.reset();
+    updateReference.reset();
+  };
+
+  const mutationError = createReference.error ?? updateReference.error;
+  const fieldErrors = mutationError
+    ? parseApiError(mutationError, "Unable to save the API reference.").fieldErrors
+    : {};
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-5">
+      <DocsPageHeader
+        title="API references"
+        description="Manage the API reference entries shown in your documentation."
+        action={
+          <button
+            type="button"
+            onClick={() => openForm()}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90"
+          >
+            <Plus className="h-4 w-4" />
+            Add API reference
+          </button>
+        }
+      />
+
+      {error && (
+        <DocsError error={error} fallback="Unable to load API references." />
+      )}
+      {contentsError && (
+        <DocsError error={contentsError} fallback="Unable to load documentation pages." />
+      )}
+      {deleteReference.error && (
+        <DocsError
+          error={deleteReference.error}
+          fallback="Unable to delete the API reference."
+        />
+      )}
+
+      <DocsPanel>
+        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-semibold text-foreground">All API references</h2>
+            <p className="mt-0.5 text-xs text-foreground-muted">
+              {filteredReferences.length} shown · {references.length} total
+            </p>
+          </div>
+          <label className="relative block w-full sm:max-w-xs">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search API references..."
+              className={`${inputClassName} pl-9`}
+              aria-label="Search API references"
+            />
+          </label>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] text-left text-sm">
+            <thead className="bg-background-alt text-xs uppercase tracking-wide text-foreground-muted">
+              <tr>
+                <th className="px-5 py-3 font-semibold">Reference</th>
+                <th className="px-5 py-3 font-semibold">Class</th>
+                <th className="px-5 py-3 font-semibold">Documentation page</th>
+                <th className="px-5 py-3 font-semibold">Import file</th>
+                <th className="px-5 py-3 text-right font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {isLoading || contentsLoading ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-12 text-center text-foreground-muted">
+                    Loading API references...
+                  </td>
+                </tr>
+              ) : filteredReferences.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-12 text-center text-foreground-muted">
+                    {search ? "No API references match your search." : "No API references yet."}
+                  </td>
+                </tr>
+              ) : (
+                filteredReferences.map((reference) => {
+                  const doc = contents.find((content) => content.id === reference.doc_id);
+                  return (
+                    <tr key={reference.id} className="transition hover:bg-background-alt/60">
+                      <td className="px-5 py-4">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <BookOpen className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-foreground">
+                              {reference.name}
+                            </p>
+                            <p className="mt-1 truncate text-xs text-foreground-muted">
+                              {reference.slug}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4">
+                        <p className="truncate font-medium text-foreground">
+                          {reference.class_name}
+                        </p>
+                        {reference.namespace && (
+                          <p className="mt-1 truncate text-xs text-foreground-muted">
+                            {reference.namespace}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-5 py-4 text-foreground-muted">
+                        {doc?.title ?? reference.doc?.title ?? "—"}
+                      </td>
+                      <td className="px-5 py-4 text-foreground-muted">
+                        <span className="block max-w-[220px] truncate" title={reference.import_file}>
+                          {reference.import_file}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4">
+                        <div className="flex justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openForm(reference)}
+                            aria-label={`Edit ${reference.name}`}
+                            className="rounded-lg p-2 text-foreground-muted transition hover:bg-background-alt hover:text-foreground"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm(`Delete "${reference.name}"?`)) {
+                                deleteReference.mutate(reference.id);
+                              }
+                            }}
+                            aria-label={`Delete ${reference.name}`}
+                            disabled={deleteReference.isPending}
+                            className="rounded-lg p-2 text-foreground-muted transition hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </DocsPanel>
+
+      {modalOpen && (
+        <DocsModal
+          title={editing ? "Edit API reference" : "Add API reference"}
+          onClose={closeModal}
+        >
+          {mutationError && (
+            <div className="px-5 pt-4">
+              <DocsError
+                error={mutationError}
+                fallback="Unable to save the API reference."
+                scrollIntoViewOnChange
+              />
+            </div>
+          )}
+          <form onSubmit={submit} className="space-y-4 p-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Name</span>
+                <input
+                  required
+                  maxLength={255}
+                  value={nameSlug.source}
+                  onChange={(event) => nameSlug.handleSourceChange(event.target.value)}
+                  className={inputClassName}
+                />
+                <DocsFieldError message={fieldErrors.name} />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Slug</span>
+                <input
+                  required
+                  maxLength={255}
+                  value={nameSlug.slug}
+                  onChange={(event) => nameSlug.handleSlugChange(event.target.value)}
+                  className={inputClassName}
+                  placeholder="http-router"
+                />
+                <DocsFieldError message={fieldErrors.slug} />
+              </label>
+            </div>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Documentation page</span>
+              <select
+                name="doc_id"
+                defaultValue={editing?.doc_id ?? ""}
+                className={inputClassName}
+              >
+                <option value="">No associated page</option>
+                {contents.map((content) => (
+                  <option key={content.id} value={content.id}>
+                    {content.title}
+                  </option>
+                ))}
+              </select>
+              <DocsFieldError message={fieldErrors.doc_id} />
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Class</span>
+                <input
+                  name="class_name"
+                  required
+                  maxLength={255}
+                  defaultValue={editing?.class_name ?? ""}
+                  className={inputClassName}
+                  placeholder="swiftpy.http.router.Router"
+                />
+                <DocsFieldError message={fieldErrors.class_name} />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Namespace</span>
+                <input
+                  name="namespace"
+                  maxLength={255}
+                  defaultValue={editing?.namespace ?? ""}
+                  className={inputClassName}
+                  placeholder="swiftpy.http.router"
+                />
+                <DocsFieldError message={fieldErrors.namespace} />
+              </label>
+            </div>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Import file</span>
+              <input
+                name="import_file"
+                required
+                maxLength={255}
+                defaultValue={editing?.import_file ?? ""}
+                className={inputClassName}
+                placeholder="swiftpy.http.router"
+              />
+              <DocsFieldError message={fieldErrors.import_file} />
+            </label>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Description</span>
+              <textarea
+                name="description"
+                rows={3}
+                defaultValue={editing?.description ?? ""}
+                className={inputClassName}
+                placeholder="Describe what this API reference covers."
+              />
+              <DocsFieldError message={fieldErrors.description} />
+            </label>
+            <FormActions
+              onCancel={closeModal}
+              pending={createReference.isPending || updateReference.isPending}
+            />
+          </form>
+        </DocsModal>
+      )}
+    </div>
+  );
+}

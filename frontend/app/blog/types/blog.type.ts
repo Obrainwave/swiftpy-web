@@ -10,6 +10,7 @@ export interface PublicPostDto {
   slug: string;
   title: string;
   excerpt: string;
+  read_time: string | null;
   thumbnail: string | null;
   image: string | null;
   tags: string | null;
@@ -22,4 +23,8 @@ export interface PublicPostDto {
 export interface BlogApiResponse<T> {
   status: boolean;
   data: T;
+}
+
+export interface PaginatedPosts {
+  data: PublicPostDto[];
 }

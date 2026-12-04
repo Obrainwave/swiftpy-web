@@ -14,12 +14,15 @@ class CodeExample(Model):
     __guarded__ = ["id", "created_at", "updated_at"]
 
     id: int
-    doc_id: int
-    author_id: int
+    doc_id: int | None
+    author_id: int | None
     title: str
     slug: str
-    content: str
+    code: str
+    icon: str | None
+    content: str | None
     github_url: str | None
+    is_active: bool
     created_at: datetime
     updated_at: datetime
 

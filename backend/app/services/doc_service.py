@@ -14,7 +14,7 @@ from app.repositories.doc_repository import DocRepository
 from app.repositories.doc_version_repository import DocVersionRepository
 
 ALLOWED_PUBLIC_STORAGE_FOLDERS = frozenset(
-    {"doc_groups", "doc_contents", "blog_categories", "blog_posts", "blog_posts/thumbnails"}
+    {"doc_groups", "doc_contents", "blog_categories", "blog_posts", "blog_posts/thumbnails", "authors"}
 )
 
 

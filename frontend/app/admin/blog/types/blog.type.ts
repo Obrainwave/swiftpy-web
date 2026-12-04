@@ -34,6 +34,7 @@ export interface BlogPost {
   excerpt: string;
   content: string;
   sort_order: number;
+  views: number | null;
   tags: string | null;
   canonical_url: string | null;
   meta_title: string | null;
@@ -45,12 +46,38 @@ export interface BlogPost {
   updated_at: string;
   author?: { id?: number; name?: string; email?: string } | null;
   category?: BlogCategory | null;
+  comments?: BlogComment[];
+}
+
+export interface BlogPostView {
+  id: number;
+  blog_post_id: number;
+  user_id: number | null;
+  ip_address: string | null;
+  user_agent: string | null;
+  session_id: string | null;
+  referrer: string | null;
+  location: string | null;
+  device: string | null;
+  browser: string | null;
+  os: string | null;
+  created_at: string;
+  updated_at: string;
+  user?: { id?: number; name?: string; email?: string } | null;
+}
+
+export interface BlogAuthorOption {
+  id: number;
+  user_id: number;
+  name: string;
+  display_name: string;
 }
 
 export interface BlogPostPayload {
   title: string;
   slug: string;
   blog_category_id: number;
+  author_id: number | null;
   excerpt: string;
   content: string;
   sort_order: number;

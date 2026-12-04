@@ -1,0 +1,11 @@
+Welcome, {{ name }}!
+
+An author account has been created for you on {{ app_name }}.
+
+Email: {{ email }}
+Username: {{ username }}
+Password: {{ password }}
+
+Sign in: {{ login_url }}
+
+For your security, please change this password after your first sign in.
