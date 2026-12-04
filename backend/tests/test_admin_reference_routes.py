@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import AsyncMock, patch
 
 from swiftpy import Application
@@ -67,13 +68,19 @@ class AdminReferenceRouteTests(unittest.IsolatedAsyncioTestCase):
 
     def test_update_validation_ignores_the_current_slug(self) -> None:
         api_reference_rules = ApiReferenceUpdateRequest(
-            request=SimpleNamespace(
-                path="/v1/admin/docs/api-references/8/update", headers={}
+            request=cast(
+                Request,
+                SimpleNamespace(
+                    path="/v1/admin/docs/api-references/8/update", headers={}
+                ),
             )
         ).rules()
         code_example_rules = CodeExampleUpdateRequest(
-            request=SimpleNamespace(
-                path="/v1/admin/docs/code-examples/9/update", headers={}
+            request=cast(
+                Request,
+                SimpleNamespace(
+                    path="/v1/admin/docs/code-examples/9/update", headers={}
+                ),
             )
         ).rules()
 
@@ -237,17 +244,21 @@ class AdminReferenceRouteTests(unittest.IsolatedAsyncioTestCase):
     async def test_create_services_set_author_from_authenticated_admin(self) -> None:
         principal = SimpleNamespace(user=lambda: SimpleNamespace(id=5))
         api_reference_service = ApiReferenceService()
-        api_reference_service.repo.create_api_reference = AsyncMock(
-            return_value={"id": 1}
-        )
         code_example_service = CodeExampleService()
-        code_example_service.repo.create_code_example = AsyncMock(
-            return_value={"id": 2}
-        )
         api_reference_data = {"name": "Router", "author_id": 99}
         code_example_data = {"title": "Router", "author_id": 99}
 
         with (
+            patch.object(
+                api_reference_service.repo,
+                "create_api_reference",
+                AsyncMock(return_value={"id": 1}),
+            ) as create_api_reference,
+            patch.object(
+                code_example_service.repo,
+                "create_code_example",
+                AsyncMock(return_value={"id": 2}),
+            ) as create_code_example,
             patch(
                 "app.services.admin.api_reference_service.auth",
                 return_value=principal,
@@ -260,9 +271,9 @@ class AdminReferenceRouteTests(unittest.IsolatedAsyncioTestCase):
             await api_reference_service.create_api_reference(api_reference_data)
             await code_example_service.create_code_example(code_example_data)
 
-        api_reference_service.repo.create_api_reference.assert_awaited_once_with(
+        create_api_reference.assert_awaited_once_with(
             {"name": "Router", "author_id": 5}
         )
-        code_example_service.repo.create_code_example.assert_awaited_once_with(
+        create_code_example.assert_awaited_once_with(
             {"title": "Router", "author_id": 5}
         )
