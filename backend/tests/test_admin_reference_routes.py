@@ -158,6 +158,15 @@ class AdminReferenceRouteTests(unittest.IsolatedAsyncioTestCase):
             "class_name": "swiftpy.http.router.Router",
             "namespace": "swiftpy.http.router",
             "import_file": "swiftpy.http.router",
+            "is_active": True,
+            "since_version": "v0.1",
+            "quick_example": "**Example**\n\n```python\nrouter = Router()\n```",
+            "constructor_signature": "Router()",
+            "constructor_description": "Create a router.",
+            "properties": "| Name | Description |\n| --- | --- |\n| routes | Routes |",
+            "methods": "`router.get()`",
+            "validation": "Validation details.",
+            "examples": "More examples.",
             "author_id": 99,
         }
         expected = {key: value for key, value in payload.items() if key != "author_id"}
@@ -240,6 +249,26 @@ class AdminReferenceRouteTests(unittest.IsolatedAsyncioTestCase):
         self.code_examples.create_code_example.assert_awaited_once_with(expected)
         self.code_examples.update_code_example.assert_awaited_once_with(4, expected)
         self.code_examples.delete_code_example.assert_awaited_once_with(4)
+
+    async def test_api_reference_can_be_saved_as_draft(self) -> None:
+        self.bypass_auth()
+        self.mock_db_rules()
+        self.api_references.update_api_reference.return_value = {"id": 8}
+        payload = {
+            "name": "Request",
+            "slug": "request",
+            "class_name": "Request",
+            "import_file": "swiftpy.http",
+            "is_active": False,
+        }
+
+        async with TestClient(self.app) as client:
+            response = await client.put(
+                "/v1/admin/docs/api-references/8/update", json=payload
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.api_references.update_api_reference.assert_awaited_once_with(8, payload)
 
     async def test_create_services_set_author_from_authenticated_admin(self) -> None:
         principal = SimpleNamespace(user=lambda: SimpleNamespace(id=5))

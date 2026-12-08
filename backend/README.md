@@ -30,6 +30,7 @@ A high-performance Python ASGI backend powered by the [SwiftPY](https://github.c
    ```bash
    swiftpy migrate
    ```
+   The documentation group subtitle field requires the subtitle migration.
 
 4. Create symbolic link for public storage files:
    ```bash
@@ -52,11 +53,20 @@ A high-performance Python ASGI backend powered by the [SwiftPY](https://github.c
 - `swiftpy db:seed`: Seed the database
 - `swiftpy queue:work`: Start background queue worker
 
-## Docker Deployment
+## Docker deployment
 
-To spin up the entire application stack (App, PostgreSQL, and Redis):
+The local development Compose file and Dockerfile are local-only; the
+production configuration is `docker-compose.prod.yml` and `Dockerfile.prod`.
+Before production deployment, follow the server guide for secret configuration,
+database-role bootstrap, storage permissions, migrations, backups, and Nginx.
+Do not run the default database seeder in production: it resets a known admin
+credential.
+
+Validate the production configuration from the `backend` directory after
+creating the required `.env`:
+
 ```bash
-docker compose up -d
+docker compose -p swiftpyweb-prod --env-file .env -f docker-compose.prod.yml config -q
 ```
 
 ## Blog image uploads
@@ -90,3 +100,29 @@ published posts at `GET /v1/api/blog/posts`, and a published post at
 case-insensitive substring of the title, excerpt, tags, or content) and
 `category` (the category slug); filters can be combined. Only posts in active
 categories are returned, and author details are limited to the public name.
+
+## Public API references
+
+Run `swiftpy migrate` before using API references. Existing and new references
+are drafts until an administrator selects **Published**. Only published
+references are returned by `GET /v1/api/api-references` and
+`GET /v1/api/api-references/{slug}`; author and publication fields are excluded.
+`GET /v1/api/api-reference-navigation` groups published references by active
+documentation page; references without an active associated page are omitted.
+Administrators can add a formatted quick example, constructor details, version,
+and Markdown sections for properties, methods, validation, and examples.
+Formatted examples are stored as Markdown in `quick_example`.
+Markdown tables can be used for lists of properties and methods.
+
+## Documentation assistant
+
+The authenticated, page-grounded documentation assistant is disabled by default.
+Enabling it requires both `AI_ENABLED=true` and `AI_DOCS_ASSISTANT_ENABLED=true`.
+It currently supports active database-backed documentation pages only; a page's
+active document, group, and version are resolved by the backend, and the browser
+cannot submit page content or prompt instructions. Conversations are retained
+until the owner deletes them or their account is deleted. Set `OPENAI_API_KEY`
+and `OPENAI_MODEL` before enabling the feature. Run `swiftpy migrate` to create
+the conversation and message tables. Keep the assistant-specific flag off until
+the approved provider/budget, corpus retrieval, and admin operations are ready;
+those full-plan phases are not implemented by this page-grounded slice.

@@ -19,12 +19,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN groupadd -r swiftpy && useradd -r -g swiftpy swiftpy
 
 COPY --from=builder /app/wheels /wheels
-RUN pip install --no-cache-dir /wheels/*
+RUN pip install --no-cache-dir --no-index --find-links=/wheels /wheels/* && \
+    rm -rf /wheels
 
-COPY . .
-RUN chown -R swiftpy:swiftpy /app
+COPY pyproject.toml main.py ./
+COPY app/ ./app/
+COPY config/ ./config/
+COPY database/ ./database/
+COPY routes/ ./routes/
+COPY views/ ./views/
+RUN mkdir -p public storage/app/private storage/app/public storage/framework storage/logs && \
+    chown -R swiftpy:swiftpy /app
 
 USER swiftpy
 EXPOSE 8888
 
-CMD ["swiftpy", "start", "--host", "0.0.0.0", "--port", "8888", "--reload"]
+CMD ["swiftpy", "start", "--host", "0.0.0.0", "--port", "8888"]

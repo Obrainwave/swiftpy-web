@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import CodeExampleDetailClient from "../components/CodeExampleDetailClient";
 
 interface CodeExamplePageProps {
@@ -24,9 +25,21 @@ export async function generateMetadata({
   };
 }
 
-export default async function CodeExamplePage({
-  params,
-}: CodeExamplePageProps) {
+async function CodeExample({ params }: CodeExamplePageProps) {
   const { slug } = await params;
   return <CodeExampleDetailClient slug={slug} />;
+}
+
+export default function CodeExamplePage({ params }: CodeExamplePageProps) {
+  return (
+    <Suspense
+      fallback={
+        <p role="status" className="mx-auto max-w-7xl px-4 py-10 text-sm text-foreground-muted">
+          Loading code example...
+        </p>
+      }
+    >
+      <CodeExample params={params} />
+    </Suspense>
+  );
 }

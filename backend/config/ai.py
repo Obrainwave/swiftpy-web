@@ -3,7 +3,8 @@ from __future__ import annotations
 from swiftpy.helpers.helper import env, env_bool
 
 CONFIG = {
-    "enabled": env_bool("AI_ENABLED", True),
+    "enabled": env_bool("AI_ENABLED", False),
+    "docs_assistant_enabled": env_bool("AI_DOCS_ASSISTANT_ENABLED", False),
     "default": env("AI_DEFAULT_PROVIDER", "openai"),
     "providers": {
         "openai": {

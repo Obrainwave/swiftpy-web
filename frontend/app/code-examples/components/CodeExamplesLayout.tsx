@@ -105,7 +105,7 @@ export function CodeExamplesLayout({
                           onClick={() => scrollToSection(item.id)}
                           className={`-ml-px block w-full border-l-2 py-1.5 pl-3 text-left text-[12.5px] transition-colors ${
                             active
-                              ? "border-accent font-semibold text-accent"
+                              ? "border-primary font-semibold text-primary"
                               : "border-transparent font-medium text-foreground-muted hover:border-foreground-muted/40 hover:text-foreground"
                           }`}
                         >

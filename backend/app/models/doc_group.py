@@ -14,6 +14,7 @@ class DocGroup(Model):
     id: int
     name: str
     slug: str
+    subtitle: str | None
     doc_version_id: int
     parent_id: int | None
     description: str | None

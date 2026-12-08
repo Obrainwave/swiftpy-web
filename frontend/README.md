@@ -18,6 +18,14 @@ Open [http://localhost:3333](http://localhost:3333) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
+The public API reference is available at `/api-reference` and
+`/api-reference/[slug]`. Its content is managed under the admin API references
+page; publish a reference there to make it visible.
+
+Documentation group subtitles appear in the public hero banner. Group
+descriptions are written with the rich-text editor and displayed before the
+selected document.
+
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
 ## Learn More

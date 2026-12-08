@@ -10,7 +10,8 @@ interface DocsTocProps {
   items: DocTocItem[];
   activeId: string;
   onSelectHeading: (id: string) => void;
-  onGetStarted: () => void;
+  onExplainPage: (trigger: HTMLButtonElement) => void;
+  explainDisabled?: boolean;
 }
 
 function ReadyRocketIllustration() {
@@ -84,7 +85,8 @@ export function DocsToc({
   items,
   activeId,
   onSelectHeading,
-  onGetStarted,
+  onExplainPage,
+  explainDisabled = false,
 }: DocsTocProps) {
   const scrollToHeading = (id: string) => {
     onSelectHeading(id);
@@ -151,20 +153,21 @@ export function DocsToc({
         {/* Ready to build? Promo Card */}
         <div className="mt-6 rounded-2xl border border-primary/15 bg-gradient-to-b from-primary/[0.04] via-secondary/[0.05] to-primary/[0.09] dark:from-primary/10 dark:via-surface dark:to-secondary/10 p-5 text-center shadow-2xs">
           <ReadyRocketIllustration />
-          <h4 className="text-sm font-bold text-foreground">Ready to build?</h4>
+          <h4 className="text-sm font-bold text-foreground">Understand this page</h4>
           <p className="mt-1.5 text-[11.5px] leading-relaxed text-foreground-muted">
-            Get started with SwiftPY today and bring your ideas to life.
+            Ask the SwiftPY assistant for a summary or an explanation.
           </p>
           <GradientButton
             type="button"
             size="sm"
             rounded="full"
             fullWidth
-            onClick={onGetStarted}
+            onClick={(event) => onExplainPage(event.currentTarget)}
+            disabled={explainDisabled}
             rightIcon={<ArrowRightIcon className="h-3.5 w-3.5" />}
             className="mt-4 inline-flex py-2 text-xs shadow-md shadow-primary/20"
           >
-            Get Started
+            Explain this page
           </GradientButton>
         </div>
       </div>

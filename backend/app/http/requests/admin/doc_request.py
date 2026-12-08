@@ -21,13 +21,13 @@ def _without_multipart_uploads(
 def _extract_update_id(form: FormRequest, resource: str) -> int | None:
     if form.request is None:
         return None
-    match = re.search(rf"/docs/{re.escape(resource)}/(\d+)/update/?$", form.request.path)
+    match = re.search(
+        rf"/docs/{re.escape(resource)}/(\d+)/update/?$", form.request.path
+    )
     return int(match.group(1)) if match else None
 
 
-def _unique_ci(
-    table: str, column: str, ignore_id: int | None = None
-) -> UniqueRule:
+def _unique_ci(table: str, column: str, ignore_id: int | None = None) -> UniqueRule:
     return UniqueRule(
         table=table,
         column=column,
@@ -54,7 +54,7 @@ class DocVersionCreateRequest(FormRequest):
             "version.unique": "A document version with this name already exists.",
             "slug.unique": "A document version with this slug already exists.",
         }
-        
+
 
 class DocVersionUpdateRequest(FormRequest):
     """DocVersionUpdateRequest validation request."""
@@ -84,8 +84,8 @@ class DocVersionUpdateRequest(FormRequest):
             "version.unique": "A document version with this name already exists.",
             "slug.unique": "A document version with this slug already exists.",
         }
-        
-        
+
+
 class DocGroupCreateRequest(FormRequest):
     """DocGroupCreateRequest validation request."""
 
@@ -98,6 +98,7 @@ class DocGroupCreateRequest(FormRequest):
                 "parent_id": "nullable|int|exists:doc_groups,id",
                 "description": "nullable|str",
                 "slug": "nullable|str|unique:doc_groups,slug",
+                "subtitle": "required|str|max:200",
                 "sort_order": "nullable|int|min:0",
                 "icon": "nullable|str|max:64",
                 "image": "nullable|str|max:255",
@@ -137,6 +138,7 @@ class DocGroupUpdateRequest(FormRequest):
                     _unique_ci("doc_groups", "slug", group_id),
                     "str",
                 ],
+                "subtitle": "required|str|max:200",
                 "sort_order": "nullable|int|min:0",
                 "icon": "nullable|str|max:64",
                 "image": "nullable|str|max:255",
@@ -152,7 +154,7 @@ class DocGroupUpdateRequest(FormRequest):
             "name.unique": "A document group with this name already exists.",
             "slug.unique": "A document group with this slug already exists.",
         }
-        
+
 
 class DocCreateRequest(FormRequest):
     """DocCreateRequest validation request."""
@@ -163,7 +165,8 @@ class DocCreateRequest(FormRequest):
             "doc_group_id": "required|int|exists:doc_groups,id",
             "content": "required|str",
             "slug": "nullable|str|unique:docs,slug",
-            "is_active": "nullable|bool",}
+            "is_active": "nullable|bool",
+        }
 
     def messages(self) -> dict[str, str]:
         return {
@@ -171,8 +174,8 @@ class DocCreateRequest(FormRequest):
             "title.unique": "A document with this title already exists.",
             "slug.unique": "A document with this slug already exists.",
         }
-        
-        
+
+
 class DocUpdateRequest(FormRequest):
     """DocUpdateRequest validation request."""
 
@@ -201,4 +204,3 @@ class DocUpdateRequest(FormRequest):
             "title.unique": "A document with this title already exists.",
             "slug.unique": "A document with this slug already exists.",
         }
-        

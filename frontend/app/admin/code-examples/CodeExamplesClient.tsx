@@ -23,6 +23,7 @@ import {
   getDocGroupIcon,
 } from "@/lib/docs/group-icons";
 import RichTextEditor from "@/app/components/editor/RichTextEditor";
+import { GradientButton } from "@/app/components/utils";
 
 export default function CodeExamplesClient() {
   const {
@@ -117,14 +118,17 @@ export default function CodeExamplesClient() {
         title="Code examples"
         description="Manage reusable code samples for your documentation."
         action={
-          <button
-            type="button"
+          <GradientButton
+            size="sm"
+            rounded="sm"
             onClick={() => openForm()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90"
+            className="flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90"
           >
-            <Plus className="h-4 w-4" />
-            Add code example
-          </button>
+            <div className="flex items-center justify-center gap-1">
+              <Plus className="h-4 w-4" />
+              Add code example
+            </div>
+          </GradientButton>
         }
       />
 
@@ -329,11 +333,10 @@ export default function CodeExamplesClient() {
                       title={option.label}
                       aria-label={`Select ${option.label} icon`}
                       aria-pressed={selected}
-                      className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border p-2.5 text-[10px] transition ${
-                        selected
-                          ? "border-primary bg-primary/10 font-semibold text-primary shadow-2xs"
-                          : "border-border bg-background text-foreground-muted hover:border-foreground/30 hover:text-foreground"
-                      }`}
+                      className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border p-2.5 text-[10px] transition ${selected
+                        ? "border-primary bg-primary/10 font-semibold text-primary shadow-2xs"
+                        : "border-border bg-background text-foreground-muted hover:border-foreground/30 hover:text-foreground"
+                        }`}
                     >
                       <IconComponent className="h-4 w-4 shrink-0" />
                       <span className="w-full truncate text-center">

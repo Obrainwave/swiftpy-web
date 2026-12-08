@@ -60,6 +60,7 @@ class DocGroupBackendTests(unittest.IsolatedAsyncioTestCase):
                 result = await validate(
                     {
                         "name": "Routing",
+                        "subtitle": "Learn routing",
                         "slug": "routing",
                         "doc_version_id": 1,
                         "icon": "network",
@@ -96,6 +97,89 @@ class DocGroupBackendTests(unittest.IsolatedAsyncioTestCase):
             3,
             {"name": "Routing", "doc_version_id": 1, "icon": "rocket"},
         )
+
+    async def test_group_create_service_passes_subtitle_to_repository(self) -> None:
+        service = DocGroupService()
+        service.repo.create_doc_group = AsyncMock(return_value=DocGroup(name="Routing"))
+        user = SimpleNamespace(id=7)
+        with patch("app.services.admin.doc_group_service.auth", return_value=SimpleNamespace(user=lambda: user)):
+            await service.create_doc_group(
+                {"name": "Routing", "subtitle": "Learn routing", "icon": " network "}
+            )
+        service.repo.create_doc_group.assert_awaited_once_with(
+            {
+                "name": "Routing",
+                "subtitle": "Learn routing",
+                "icon": "network",
+                "image": None,
+                "created_by": 7,
+            }
+        )
+
+    async def test_group_routes_accept_subtitle_in_json_and_multipart(self) -> None:
+        async def allow(middleware: object, request: Request, next_handler: Handler) -> Response:
+            return await next_handler(request)
+
+        async def valid_rule(rule: object, field: str, value: object, data: object) -> bool:
+            return True
+
+        app = Application(config={}, auto_discover_providers=False)
+        app.include_router(admin_router)
+        service = AsyncMock(spec=DocGroupService)
+        service.create_doc_group.return_value = {"id": 2}
+        service.update_doc_group.return_value = {"id": 2}
+        app.container.instance(DocGroupService, service)
+        payload = {
+            "name": "Routing",
+            "doc_version_id": 1,
+            "subtitle": "Learn routing",
+            "icon": "network",
+        }
+        boundary = "----SubtitleTest"
+        multipart = b""
+        for key, value in payload.items():
+            multipart += (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="{key}"\r\n\r\n'
+                f"{value}\r\n"
+            ).encode()
+        multipart += (
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="image"; filename="hero.png"\r\n'
+            "Content-Type: image/png\r\n\r\n"
+        ).encode() + b"\x89PNG\r\n\x1a\n" + b"\x00" * 24 + f"\r\n--{boundary}--\r\n".encode()
+
+        with (
+            patch.object(JWTGuard, "handle", allow),
+            patch.object(AdminMiddleware, "handle", allow),
+            patch.object(UniqueRule, "validate", valid_rule),
+            patch.object(ExistsRule, "validate", valid_rule),
+        ):
+            async with TestClient(app) as client:
+                for method, path in (
+                    (client.post, "/v1/admin/docs/groups/create"),
+                    (client.put, "/v1/admin/docs/groups/2/update"),
+                ):
+                    for request in (
+                        {"json": payload},
+                        {"data": multipart, "headers": {"content-type": f"multipart/form-data; boundary={boundary}"}},
+                    ):
+                        response = await method(path, **request)
+                        self.assertEqual(response.status_code, 200, response.text)
+                        args = (
+                            service.create_doc_group.await_args.args
+                            if method == client.post
+                            else service.update_doc_group.await_args.args[1:]
+                        )
+                        self.assertEqual(args[0]["subtitle"], "Learn routing")
+
+                for method, path in (
+                    (client.post, "/v1/admin/docs/groups/create"),
+                    (client.put, "/v1/admin/docs/groups/2/update"),
+                ):
+                    for value in ("", "x" * 201):
+                        response = await method(path, json={**payload, "subtitle": value})
+                        self.assertEqual(response.status_code, 422, response.text)
 
     async def test_group_service_replaces_old_uploaded_image(self) -> None:
         service = DocGroupService()
@@ -322,6 +406,7 @@ class DocGroupBackendTests(unittest.IsolatedAsyncioTestCase):
                         "doc_version_id": 2,
                         "parent_id": None,
                         "description": "Updated",
+                        "subtitle": "Learn routing",
                         "sort_order": 1,
                         "icon": "book-open",
                         "example_link": "https://swiftpy.net/docs",
@@ -337,6 +422,7 @@ class DocGroupBackendTests(unittest.IsolatedAsyncioTestCase):
                         "slug": "taken-by-other",
                         "doc_version_id": 2,
                         "icon": "book-open",
+                        "subtitle": "Learn routing",
                     },
                 )
                 self.assertEqual(dup_res.status_code, 422, dup_res.text)

@@ -106,6 +106,7 @@ class DocController:
                         "parent_id": "nullable|int|exists:doc_groups,id",
                         "sort_order": "nullable|int|min:0",
                         "description": "nullable|str",
+                        "subtitle": "required|str|max:200",
                         "icon": "required|str|max:64",
                         "example_link": "nullable|url",
                         "is_active": "nullable|bool",

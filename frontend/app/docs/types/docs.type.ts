@@ -65,6 +65,7 @@ export interface DocPageData {
   toc: DocTocItem[];
   exampleAnchorId?: string;
   rawMarkdown?: string | null;
+  renderedGroupDescription?: string | null;
   renderedHtml?: string | null;
 }
 
@@ -102,6 +103,7 @@ export interface PublicDocGroupDto {
   slug: string;
   doc_version_id: number;
   parent_id: number | null;
+  subtitle?: string | null;
   description: string | null;
   sort_order: number;
   icon: string | null;

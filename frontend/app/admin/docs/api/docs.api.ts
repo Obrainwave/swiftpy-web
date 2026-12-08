@@ -58,6 +58,7 @@ function buildDocGroupBody(payload: DocGroupPayload): FormData | Omit<DocGroupPa
 
   const formData = new FormData();
   formData.append("name", fields.name);
+  formData.append("subtitle", fields.subtitle);
   formData.append("doc_version_id", String(fields.doc_version_id));
   formData.append("sort_order", String(fields.sort_order));
   formData.append("is_active", fields.is_active ? "true" : "false");

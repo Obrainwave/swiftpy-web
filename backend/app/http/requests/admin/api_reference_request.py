@@ -26,6 +26,15 @@ class ApiReferenceCreateRequest(FormRequest):
             "class_name": "required|str|max:255",
             "namespace": "nullable|str|max:255",
             "import_file": "required|str|max:255",
+            "is_active": "bool",
+            "since_version": "nullable|str|max:255",
+            "quick_example": "nullable|str",
+            "constructor_signature": "nullable|str",
+            "constructor_description": "nullable|str",
+            "properties": "nullable|str",
+            "methods": "nullable|str",
+            "validation": "nullable|str",
+            "examples": "nullable|str",
         }
 
 
@@ -52,4 +61,13 @@ class ApiReferenceUpdateRequest(FormRequest):
             "class_name": "required|str|max:255",
             "namespace": "nullable|str|max:255",
             "import_file": "required|str|max:255",
+            "is_active": "bool",
+            "since_version": "nullable|str|max:255",
+            "quick_example": "nullable|str",
+            "constructor_signature": "nullable|str",
+            "constructor_description": "nullable|str",
+            "properties": "nullable|str",
+            "methods": "nullable|str",
+            "validation": "nullable|str",
+            "examples": "nullable|str",
         }

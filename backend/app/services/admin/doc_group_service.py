@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from app.schemas.admin.docs import DocGroupCreate, DocGroupUpdate
 import logging
 from pathlib import PurePosixPath
 from typing import Any
@@ -56,12 +55,12 @@ class DocGroupService:
         return await self.repo.get_doc_groups()
 
     async def create_doc_group(
-        self, payload: DocGroupCreate, image: UploadedFile | None = None
+        self, payload: dict[str, Any], image: UploadedFile | None = None
     ) -> DocGroup:
         """Create a new doc group."""
         
-        if payload.icon:
-            payload.icon = _normalize_icon(payload.icon)
+        if payload.get("icon"):
+            payload["icon"] = _normalize_icon(payload["icon"])
 
         stored_path: str | None = None
         if image is not None:
@@ -73,11 +72,11 @@ class DocGroupService:
                 }
             )
             stored_path = await image.store(_DOC_GROUP_UPLOAD_DIR, disk="public")
-            payload.image = stored_path
+            payload["image"] = stored_path
         elif not stored_path:
-            payload.image = None
+            payload["image"] = None
 
-        payload.created_by = auth().user().id
+        payload["created_by"] = auth().user().id
 
         try:
             return await self.repo.create_doc_group(payload)

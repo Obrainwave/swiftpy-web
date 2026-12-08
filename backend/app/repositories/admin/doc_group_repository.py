@@ -3,7 +3,6 @@ from __future__ import annotations
 from app.http.handler.exceptions import ServerInternalException
 from swiftpy.logging import Log
 from swiftpy.http.exceptions import HttpException
-from app.schemas.admin.docs import DocGroupCreate, DocGroupUpdate
 from typing import Any
 
 from swiftpy import NotFoundError
@@ -24,7 +23,7 @@ class DocGroupRepository:
     async def get_doc_groups(self) -> list[DocGroup]:
         return await self.model.with_("author", "docs").order_by("sort_order").get()
 
-    async def create_doc_group(self, data: DocGroupCreate) -> DocGroup:
+    async def create_doc_group(self, data: dict[str, Any]) -> DocGroup:
         return await self.model.create(data)
 
     async def update_doc_group(

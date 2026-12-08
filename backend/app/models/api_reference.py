@@ -23,6 +23,15 @@ class ApiReference(Model):
     class_name: str
     namespace: str | None
     import_file: str
+    is_active: bool
+    since_version: str | None
+    quick_example: str | None
+    constructor_signature: str | None
+    constructor_description: str | None
+    properties: str | None
+    methods: str | None
+    validation: str | None
+    examples: str | None
     created_at: datetime
     updated_at: datetime
 

@@ -1,4 +1,4 @@
-import { markdownToHtml } from "@/lib/editor/markdown";
+import { addHeadingIds, markdownToHtml } from "@/lib/editor/markdown";
 import { resolveDocGroupImageUrl } from "@/lib/docs/group-icons";
 import type {
   DocNavGroup,
@@ -574,22 +574,6 @@ export function getDocPage(groupSlug: string, docSlug: string): DocPageData {
   return buildFallbackPage(group.slug, group.name, item.slug, item.title);
 }
 
-function slugifyHeading(text: string, usedIds: Map<string, number>): string {
-  const base =
-    text
-      .toLowerCase()
-      .replace(/<[^>]+>/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "section";
-  const count = usedIds.get(base) ?? 0;
-  usedIds.set(base, count + 1);
-  return count === 0 ? base : `${base}-${count}`;
-}
-
-function stripTags(html: string): string {
-  return html.replace(/<[^>]+>/g, "").trim();
-}
-
 function stripMarkdownToPlainText(markdown: string | null | undefined): string {
   if (!markdown) return "";
   return markdown
@@ -611,29 +595,18 @@ function buildTocAndHtmlFromMarkdown(markdown: string): {
     return { html: "", toc: [] };
   }
 
-  const usedIds = new Map<string, number>();
+  const { html, headings } = addHeadingIds(sanitized);
   const toc: DocTocItem[] = [];
-
-  const html = sanitized.replace(
-    /<(h[23])([^>]*)>([\s\S]*?)<\/\1>/gi,
-    (_full, tag: string, attrs: string, inner: string) => {
-      const label = stripTags(inner);
-      const id = slugifyHeading(label, usedIds);
-      const level = tag.toLowerCase();
-
-      if (level === "h2") {
-        toc.push({ id, label });
-      } else if (toc.length > 0) {
-        const last = toc[toc.length - 1];
-        last.children = [...(last.children ?? []), { id, label }];
-      } else {
-        toc.push({ id, label });
-      }
-
-      const cleanAttrs = attrs.replace(/\s+id=(["']).*?\1/i, "");
-      return `<${tag}${cleanAttrs} id="${id}" class="scroll-mt-24">${inner}</${tag}>`;
+  for (const { id, label, level } of headings) {
+    if (level === 2) {
+      toc.push({ id, label });
+    } else if (toc.length > 0) {
+      const last = toc[toc.length - 1];
+      last.children = [...(last.children ?? []), { id, label }];
+    } else {
+      toc.push({ id, label });
     }
-  );
+  }
 
   return {
     html,
@@ -654,6 +627,7 @@ export function buildPageFromLiveGroupAndDoc(
 ): DocPageData {
   const heroImage = resolveDocGroupImageUrl(group.image);
   const plainGroupDesc = stripMarkdownToPlainText(group.description);
+  const subtitle = group.subtitle?.trim();
   const trimmedExampleLink = group.example_link?.trim() || null;
 
   if (doc) {
@@ -666,8 +640,7 @@ export function buildPageFromLiveGroupAndDoc(
       title: doc.title,
       heroBadge: group.name,
       heroTitle: doc.title,
-      heroDescription:
-        plainGroupDesc || `Documentation for ${doc.title} in ${group.name}.`,
+      heroDescription: subtitle || `Documentation for ${doc.title} in ${group.name}.`,
       heroImage,
       exampleLink: trimmedExampleLink,
       introHeading: doc.title,
@@ -678,6 +651,10 @@ export function buildPageFromLiveGroupAndDoc(
       toc,
       exampleAnchorId: toc[0]?.id ?? "overview",
       rawMarkdown: doc.content,
+      renderedGroupDescription: addHeadingIds(
+        markdownToHtml(group.description ?? ""),
+        { prefix: "group-description-" }
+      ).html,
       renderedHtml: html,
     };
   }
@@ -691,7 +668,7 @@ export function buildPageFromLiveGroupAndDoc(
     title: group.name,
     heroBadge: group.name,
     heroTitle: group.name,
-    heroDescription: plainGroupDesc || `Documentation for ${group.name}.`,
+    heroDescription: subtitle || `Documentation for ${group.name}.`,
     heroImage,
     exampleLink: trimmedExampleLink,
     introHeading: group.name,

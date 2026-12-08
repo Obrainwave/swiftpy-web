@@ -12,11 +12,13 @@ import {
   inputClassName,
 } from "@/app/admin/docs/components/DocsUi";
 import { parseApiError } from "@/app/api/error";
-import { useAutoSlug, useApiReferences, useContents } from "@/app/admin/docs/hooks";
+import { useAutoSlug, useApiReferences, useContents, useVersions } from "@/app/admin/docs/hooks";
 import type {
   ApiReference,
   ApiReferencePayload,
 } from "@/app/admin/docs/types/docs.type";
+import { GradientButton } from "@/app/components/utils";
+import RichTextEditor from "@/app/components/editor/RichTextEditor";
 
 export default function ApiReferenceClient() {
   const {
@@ -32,10 +34,18 @@ export default function ApiReferenceClient() {
     isLoading: contentsLoading,
     error: contentsError,
   } = useContents();
+  const {
+    versions,
+    isLoading: versionsLoading,
+    error: versionsError,
+  } = useVersions();
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ApiReference | null>(null);
+  const [sinceVersion, setSinceVersion] = useState("");
+  const [quickExample, setQuickExample] = useState("");
   const nameSlug = useAutoSlug();
+  const activeVersions = versions.filter((version) => version.is_active);
 
   const filteredReferences = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -55,6 +65,8 @@ export default function ApiReferenceClient() {
 
   const openForm = (reference?: ApiReference) => {
     setEditing(reference ?? null);
+    setSinceVersion(reference?.since_version ?? "");
+    setQuickExample(reference?.quick_example ?? "");
     nameSlug.reset(reference?.name ?? "", reference?.slug ?? "");
     createReference.reset();
     updateReference.reset();
@@ -73,6 +85,15 @@ export default function ApiReferenceClient() {
       class_name: String(values.get("class_name") ?? "").trim(),
       namespace: String(values.get("namespace") ?? "").trim() || null,
       import_file: String(values.get("import_file") ?? "").trim(),
+      is_active: values.get("is_active") === "on",
+      since_version: sinceVersion || null,
+      quick_example: quickExample.trim() || null,
+      constructor_signature: String(values.get("constructor_signature") ?? "").trim() || null,
+      constructor_description: String(values.get("constructor_description") ?? "").trim() || null,
+      properties: String(values.get("properties") ?? "").trim() || null,
+      methods: String(values.get("methods") ?? "").trim() || null,
+      validation: String(values.get("validation") ?? "").trim() || null,
+      examples: String(values.get("examples") ?? "").trim() || null,
     };
 
     if (editing) {
@@ -102,14 +123,18 @@ export default function ApiReferenceClient() {
         title="API references"
         description="Manage the API reference entries shown in your documentation."
         action={
-          <button
+          <GradientButton
             type="button"
+            size="sm"
+            rounded="sm"
             onClick={() => openForm()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90"
+            className="flex-row items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm"
           >
-            <Plus className="h-4 w-4" />
-            Add API reference
-          </button>
+            <div className="flex items-center justify-center gap-1">
+              <Plus className="h-4 w-4" />
+              Add API reference
+            </div>
+          </GradientButton>
         }
       />
 
@@ -184,7 +209,7 @@ export default function ApiReferenceClient() {
                               {reference.name}
                             </p>
                             <p className="mt-1 truncate text-xs text-foreground-muted">
-                              {reference.slug}
+                              {reference.slug} · {reference.is_active ? "Published" : "Draft"}
                             </p>
                           </div>
                         </div>
@@ -345,6 +370,71 @@ export default function ApiReferenceClient() {
               />
               <DocsFieldError message={fieldErrors.description} />
             </label>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Since version</span>
+              <select
+                name="since_version"
+                value={sinceVersion}
+                onChange={(event) => setSinceVersion(event.target.value)}
+                disabled={versionsLoading || Boolean(versionsError)}
+                className={inputClassName}
+              >
+                <option value="">{versionsLoading ? "Loading versions..." : "No version selected"}</option>
+                {sinceVersion && !activeVersions.some((version) => version.version === sinceVersion) && (
+                  <option value={sinceVersion} disabled>
+                    {sinceVersion} (not an active version)
+                  </option>
+                )}
+                {activeVersions.map((version) => (
+                  <option key={version.id} value={version.version}>{version.version}</option>
+                ))}
+              </select>
+              <DocsFieldError message={fieldErrors.since_version} />
+            </label>
+            {versionsError && <DocsError error={versionsError} fallback="Unable to load documentation versions." />}
+            <div className="space-y-1.5" role="group" aria-labelledby="quick-example-label">
+              <span id="quick-example-label" className="text-sm font-medium">Quick example</span>
+              <RichTextEditor
+                key={`quick-example-${editing?.id ?? "new"}`}
+                value={quickExample}
+                onChange={setQuickExample}
+                placeholder="Add a formatted example; use a code block for Python."
+              />
+              <DocsFieldError message={fieldErrors.quick_example} />
+            </div>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Constructor signature</span>
+              <input name="constructor_signature" defaultValue={editing?.constructor_signature ?? ""} className={`${inputClassName} font-mono`} placeholder="Request(scope: dict[str, Any])" />
+              <DocsFieldError message={fieldErrors.constructor_signature} />
+            </label>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Constructor description</span>
+              <textarea name="constructor_description" rows={2} defaultValue={editing?.constructor_description ?? ""} className={inputClassName} />
+              <DocsFieldError message={fieldErrors.constructor_description} />
+            </label>
+            {([
+              ["properties", "Properties"],
+              ["methods", "Methods"],
+              ["validation", "Validation"],
+              ["examples", "Examples"],
+            ] as const).map(([field, label]) => (
+              <label key={field} className="block space-y-1.5">
+                <span className="text-sm font-medium">{label} (Markdown)</span>
+                <textarea
+                  name={field}
+                  rows={5}
+                  defaultValue={editing?.[field] ?? ""}
+                  className={`${inputClassName} font-mono`}
+                  placeholder={field === "properties" || field === "methods" ? "| Name | Description |\n| --- | --- |\n| `request.url` | The request URL. |" : "Write Markdown content..."}
+                />
+                <DocsFieldError message={fieldErrors[field]} />
+              </label>
+            ))}
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" name="is_active" defaultChecked={editing?.is_active ?? false} className="accent-primary" />
+              Published
+            </label>
+            <DocsFieldError message={fieldErrors.is_active} />
             <FormActions
               onCancel={closeModal}
               pending={createReference.isPending || updateReference.isPending}

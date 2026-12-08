@@ -27,6 +27,7 @@ export interface DocVersionPayload {
 export interface DocGroup {
   id: number;
   name: string;
+  subtitle: string | null;
   slug: string;
   doc_version_id: number;
   parent_id: number | null;
@@ -44,6 +45,7 @@ export interface DocGroup {
 
 export interface DocGroupPayload {
   name: string;
+  subtitle: string;
   slug: string | null;
   doc_version_id: number;
   parent_id: number | null;
@@ -87,6 +89,15 @@ export interface ApiReference {
   class_name: string;
   namespace: string | null;
   import_file: string;
+  is_active: boolean;
+  since_version: string | null;
+  quick_example: string | null;
+  constructor_signature: string | null;
+  constructor_description: string | null;
+  properties: string | null;
+  methods: string | null;
+  validation: string | null;
+  examples: string | null;
   created_at: string;
   updated_at: string;
   doc?: DocContent | null;
@@ -100,6 +111,15 @@ export interface ApiReferencePayload {
   class_name: string;
   namespace: string | null;
   import_file: string;
+  is_active: boolean;
+  since_version: string | null;
+  quick_example: string | null;
+  constructor_signature: string | null;
+  constructor_description: string | null;
+  properties: string | null;
+  methods: string | null;
+  validation: string | null;
+  examples: string | null;
 }
 
 export interface CodeExample {

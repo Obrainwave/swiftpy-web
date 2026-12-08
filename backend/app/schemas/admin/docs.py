@@ -20,6 +20,7 @@ class DocVersionUpdate(BaseSchema):
 
 class DocGroupCreate(BaseSchema):
     name: str
+    subtitle: str
     slug: str | None
     doc_version_id: int
     parent_id: int | None
@@ -32,6 +33,7 @@ class DocGroupCreate(BaseSchema):
 
 class DocGroupUpdate(BaseSchema):
     name: str | None
+    subtitle: str | None
     slug: str | None
     doc_version_id: int | None
     parent_id: int | None

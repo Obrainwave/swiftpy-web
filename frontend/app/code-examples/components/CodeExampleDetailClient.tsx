@@ -7,6 +7,7 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import { DocsCodeBlock } from "@/app/docs/components/DocsCodeBlock";
 import { getPublicDocGroupsApi } from "@/app/docs/api/docs.api";
 import { getDocGroupIcon } from "@/lib/docs/group-icons";
+import { markdownToHtml } from "@/lib/editor/markdown";
 import { getPublicCodeExample } from "../api/code-examples.api";
 import type { PublicCodeExample } from "../types/code-example.type";
 import { CodeExamplesLayout } from "./CodeExamplesLayout";
@@ -56,6 +57,10 @@ export default function CodeExampleDetailClient({
     staleTime: 60_000,
   });
   const example = exampleQuery.data;
+  const explanationHtml = useMemo(
+    () => markdownToHtml(example?.content ?? ""),
+    [example?.content]
+  );
   const category = example
     ? getCategoryName(example, groupsQuery.data ?? [])
     : "";
@@ -158,7 +163,7 @@ export default function CodeExampleDetailClient({
               </h2>
               <div
                 className="text-sm leading-7 text-foreground-muted"
-                dangerouslySetInnerHTML={{ __html: example.content }}
+                dangerouslySetInnerHTML={{ __html: explanationHtml }}
               />
             </section>
           )}

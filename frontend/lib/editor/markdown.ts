@@ -135,6 +135,50 @@ export function markdownToHtml(markdown: string): string {
   return typeof rendered === "string" ? sanitizeHtml(rendered) : "";
 }
 
+export function addHeadingIds(
+  html: string,
+  options: { prefix?: string; levels?: number[]; decodeLabels?: boolean } = {}
+): { html: string; headings: { id: string; label: string; level: number }[] } {
+  const usedIds = new Map<string, number>();
+  const takenIds = new Set<string>();
+  const headings: { id: string; label: string; level: number }[] = [];
+  const levels = options.levels ?? [2, 3];
+  const rendered = html.replace(
+    /<(h[1-6])([^>]*)>([\s\S]*?)<\/\1>/gi,
+    (full, tag: string, attrs: string, inner: string) => {
+      const level = Number(tag[1]);
+      if (!levels.includes(level)) return full;
+      const text = inner.replace(/<[^>]+>/g, "").trim();
+      const label = options.decodeLabels ? decodeHtmlEntities(text) : text;
+      const base = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "section";
+      let count = usedIds.get(base) ?? 0;
+      let id = `${options.prefix ?? ""}${base}${count === 0 ? "" : `-${count}`}`;
+      while (takenIds.has(id)) {
+        count += 1;
+        id = `${options.prefix ?? ""}${base}-${count}`;
+      }
+      usedIds.set(base, count + 1);
+      takenIds.add(id);
+      headings.push({ id, label, level });
+      const cleanAttrs = attrs.replace(/\s+id=(["']).*?\1/i, "");
+      const withClass = /\sclass=(["']).*?\1/i.test(cleanAttrs)
+        ? cleanAttrs.replace(/\sclass=(["'])(.*?)\1/i, (_match: string, quote: string, classes: string) => ` class=${quote}${classes} scroll-mt-24${quote}`)
+        : `${cleanAttrs} class="scroll-mt-24"`;
+      return `<${tag}${withClass} id="${id}">${inner}</${tag}>`;
+    }
+  );
+  return { html: rendered, headings };
+}
+
+export function decodeHtmlEntities(value: string): string {
+  return value
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
 export function htmlToMarkdown(html: string): string {
   if (!html.trim()) return "";
 

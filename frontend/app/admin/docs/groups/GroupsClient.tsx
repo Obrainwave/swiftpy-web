@@ -100,6 +100,7 @@ export default function DocGroupsPage() {
     const parentValue = String(form.get("parent_id") ?? "");
     const payload: DocGroupPayload = {
       name: String(form.get("name") ?? "").trim(),
+      subtitle: String(form.get("subtitle") ?? "").trim(),
       slug: String(form.get("slug") ?? "").trim() || null,
       doc_version_id: Number(form.get("doc_version_id")),
       parent_id: parentValue ? Number(parentValue) : null,
@@ -264,7 +265,7 @@ export default function DocGroupsPage() {
                           <div className="min-w-0">
                             <p className="font-semibold text-foreground">{group.name}</p>
                             <p className="mt-0.5 text-xs text-foreground-muted">
-                              {group.description || "No description"}
+                              {group.subtitle || "No subtitle"}
                             </p>
                           </div>
                         </div>
@@ -344,6 +345,17 @@ export default function DocGroupsPage() {
                 className={inputClassName}
               />
               <DocsFieldError message={fieldErrors.name} />
+            </label>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Subtitle</span>
+              <input
+                name="subtitle"
+                required
+                maxLength={200}
+                defaultValue={editing?.subtitle ?? ""}
+                className={inputClassName}
+              />
+              <DocsFieldError message={fieldErrors.subtitle} />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-1.5">

@@ -9,19 +9,11 @@ import { DocsCodeBlock } from "./DocsCodeBlock";
 import { DocsFeaturesGrid } from "./DocsFeaturesGrid";
 import { DocsHeroBanner } from "./DocsHeroBanner";
 import { VersionSelect } from "./VersionSelect";
+import { decodeHtmlEntities } from "@/lib/editor/markdown";
 
 type RenderedSegment =
   | { kind: "html"; html: string }
   | { kind: "code"; language: string; label: string; code: string };
-
-function decodeHtmlEntities(value: string): string {
-  return value
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, "&");
-}
 
 function splitRenderedHtmlBlocks(html: string): RenderedSegment[] {
   const segments: RenderedSegment[] = [];
@@ -96,6 +88,12 @@ export function DocsContent({
     () => (doc.renderedHtml ? splitRenderedHtmlBlocks(doc.renderedHtml) : []),
     [doc.renderedHtml]
   );
+  const groupDescriptionSegments = useMemo(
+    () => doc.renderedGroupDescription
+      ? splitRenderedHtmlBlocks(doc.renderedGroupDescription)
+      : [],
+    [doc.renderedGroupDescription]
+  );
 
   const handleViewExample = () => {
     const targetId = doc.exampleAnchorId || "introduction";
@@ -152,6 +150,28 @@ export function DocsContent({
 
       {/* Main Documentation Content */}
       <div className="mt-8 space-y-8">
+        {groupDescriptionSegments.length > 0 && (
+          <div className="space-y-5">
+            {groupDescriptionSegments.map((segment, index) =>
+              segment.kind === "code" ? (
+                <DocsCodeBlock
+                  key={`code-${index}`}
+                  snippet={{
+                    language: segment.language,
+                    label: segment.label,
+                    code: segment.code,
+                  }}
+                />
+              ) : (
+                <div
+                  key={`html-${index}`}
+                  className="published-content max-w-none"
+                  dangerouslySetInnerHTML={{ __html: segment.html }}
+                />
+              )
+            )}
+          </div>
+        )}
         {doc.renderedHtml ? (
           <div id="overview" className="scroll-mt-24 space-y-5">
             {renderedSegments.map((segment, index) =>

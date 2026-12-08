@@ -319,6 +319,8 @@ export function useDoc(options: UseDocOptions = {}) {
       (Boolean(routeDocSlug) && docDetailQuery.isLoading && !docDetailQuery.data),
     currentVersion,
     currentDoc,
+    assistantDoc:
+      docDetailQuery.data?.slug === effectiveDocSlug ? docDetailQuery.data : null,
     prevDoc,
     nextDoc,
     selectedVersionSlug: currentVersion.slug,

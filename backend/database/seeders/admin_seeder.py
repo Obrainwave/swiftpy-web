@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from swiftpy.database import Query, Seeder
-from swiftpy import hash_password
+from swiftpy import hash_password, env
 
 
 class AdminSeeder(Seeder):
@@ -13,11 +13,11 @@ class AdminSeeder(Seeder):
         await Query.table("users").upsert(
             [
                 {
-                    "name": "Super Admin",
-                    "email": "super@swiftpy.net",
-                    "password": hash_password("Secret123!"),
-                    "username": "superadmin",
-                    "phone": "08029022087",
+                    "name": env("ADMIN_NAME"),
+                    "email": env("ADMIN_EMAIL"),
+                    "password": hash_password(env("ADMIN_PASSWORD")),
+                    "username": env("ADMIN_USERNAME"),
+                    "phone": env("ADMIN_PHONE"),
                     "is_admin": True,
                 }
             ],

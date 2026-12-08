@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Menu } from "lucide-react";
+import { Menu, Sparkles } from "lucide-react";
+import useAuthStore from "@/app/auth/stores/auth.store";
 import { useDoc, type UseDocOptions } from "../hooks/useDoc";
 import { STANDALONE_DOC_PAGES } from "../data/standalone-pages";
+import { DocsAssistantDrawer } from "./DocsAssistantDrawer";
 import { DocsContent } from "./DocsContent";
 import { DocsSidebar } from "./DocsSidebar";
 import { DocsToc } from "./DocsToc";
@@ -17,7 +19,9 @@ export default function DocsClient(props: UseDocOptions) {
     groups,
     liveDataset,
     isLoading,
+    currentVersion,
     currentDoc: selectedDoc,
+    assistantDoc,
     prevDoc,
     nextDoc,
     selectedVersionSlug,
@@ -35,6 +39,25 @@ export default function DocsClient(props: UseDocOptions) {
   const currentDoc = props.standalonePage
     ? STANDALONE_DOC_PAGES[props.standalonePage]
     : selectedDoc;
+  const isAuthInitialized = useAuthStore((state) => state.isInitialized);
+  const assistantGroup =
+    assistantDoc?.group ?? null;
+  const assistantAvailable = Boolean(
+    !props.standalonePage &&
+      assistantDoc &&
+      assistantGroup &&
+      assistantDoc.is_active !== false &&
+      assistantGroup.is_active !== false &&
+      assistantDoc.doc_version_id === assistantGroup.doc_version_id &&
+      assistantDoc.doc_version_id === currentVersion.id
+  );
+  const assistantPageKey = assistantAvailable
+    ? `${assistantDoc?.id}:${selectedVersionSlug}`
+    : "";
+  const [assistantOpenPageKey, setAssistantOpenPageKey] = useState<string | null>(
+    null
+  );
+  const assistantTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const isFirstRenderRef = useRef(true);
 
@@ -102,42 +125,48 @@ export default function DocsClient(props: UseDocOptions) {
     }
   };
 
-  const handleGetStarted = () => {
-    if (props.standalonePage) {
-      router.push("/docs/quick-start");
-      return;
-    }
-    const firstGroup = groups.find((g) => g.items.length > 0) ?? groups[0];
-    const firstItem = firstGroup?.items[0];
-    if (firstGroup && firstItem) {
-      selectDoc(firstGroup.slug, firstItem.slug);
-      router.push(
-        `/docs/${encodeURIComponent(firstGroup.slug)}/${encodeURIComponent(firstItem.slug)}`
-      );
-    } else {
-      router.push("/docs");
-    }
+  const handleExplainPage = (trigger: HTMLButtonElement) => {
+    if (!isAuthInitialized || !assistantAvailable) return;
+    assistantTriggerRef.current = trigger;
+    setAssistantOpenPageKey(assistantPageKey);
   };
 
   return (
     <div className="w-full min-w-0 flex-1 bg-background text-foreground transition-colors">
       <div className="mx-auto w-full min-w-0 max-w-8xl">
         {/* Mobile Docs Bar (shown below lg breakpoint) */}
-        <div className="flex items-center justify-between gap-3 border-b border-border px-2 py-2.5 sm:px-4 lg:hidden">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-2 py-2.5 sm:px-4 xl:hidden">
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground shadow-2xs transition-colors hover:bg-background-alt cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground shadow-2xs transition-colors hover:bg-background-alt cursor-pointer lg:hidden"
           >
             <Menu className="h-4 w-4 text-primary" />
             <span>Menu</span>
           </button>
 
-          <VersionSelect
-            versions={versions}
-            selectedSlug={selectedVersionSlug}
-            onSelect={handleSelectVersion}
-          />
+          <div className="lg:hidden">
+            <VersionSelect
+              versions={versions}
+              selectedSlug={selectedVersionSlug}
+              onSelect={handleSelectVersion}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={(event) => handleExplainPage(event.currentTarget)}
+            disabled={!isAuthInitialized || !assistantAvailable}
+            aria-label="Explain this page"
+            title={
+              assistantAvailable
+                ? "Explain this page"
+                : "The assistant is available on published documentation pages"
+            }
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-background-alt disabled:cursor-not-allowed disabled:opacity-50 lg:ml-auto"
+          >
+            <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span className="hidden sm:inline">Explain</span>
+          </button>
         </div>
 
         {/* 3-Column Documentation Layout */}
@@ -173,10 +202,22 @@ export default function DocsClient(props: UseDocOptions) {
             items={currentDoc.toc}
             activeId={activeHeadingId}
             onSelectHeading={setActiveHeadingId}
-            onGetStarted={handleGetStarted}
+            onExplainPage={handleExplainPage}
+            explainDisabled={!isAuthInitialized || !assistantAvailable}
           />
         </div>
       </div>
+      {assistantAvailable && assistantDoc && assistantGroup && (
+        <DocsAssistantDrawer
+          open={assistantOpenPageKey === assistantPageKey}
+          pageKey={assistantPageKey}
+          page={assistantDoc}
+          group={assistantGroup}
+          version={currentVersion}
+          triggerRef={assistantTriggerRef}
+          onClose={() => setAssistantOpenPageKey(null)}
+        />
+      )}
     </div>
   );
 }
