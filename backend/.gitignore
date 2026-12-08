@@ -14,6 +14,7 @@ build/
 .coverage
 htmlcov/
 storage/logs/*.log
+storage/logs/*.log.*
 storage/app/public/*
 !storage/app/public/.gitkeep
 
