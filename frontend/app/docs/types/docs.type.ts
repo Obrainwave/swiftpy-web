@@ -23,15 +23,53 @@ export interface DocFeatureItem {
   description: string;
 }
 
+export interface DocCalloutBlock {
+  label: string;
+  text: string;
+}
+
+export interface DocBulletItem {
+  title?: string;
+  text: string;
+}
+
+export interface DocStepItem {
+  title: string;
+  description: string;
+}
+
+export interface DocTableBlock {
+  headers: string[];
+  rows: string[][];
+}
+
+export interface DocCtaBlock {
+  title: string;
+  description: string;
+  primaryLabel: string;
+  primaryHref: string;
+  secondaryLabel?: string;
+  secondaryHref?: string;
+}
+
 export interface DocSubSection {
   id: string;
   title: string;
   description: string;
+  callout?: DocCalloutBlock;
+  bullets?: DocBulletItem[];
+  steps?: DocStepItem[];
+  table?: DocTableBlock;
   code?: DocCodeBlockData;
+  cta?: DocCtaBlock;
   children?: Array<{
     id: string;
     title: string;
     description: string;
+    callout?: DocCalloutBlock;
+    bullets?: DocBulletItem[];
+    steps?: DocStepItem[];
+    table?: DocTableBlock;
     code?: DocCodeBlockData;
   }>;
 }

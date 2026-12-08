@@ -4,7 +4,15 @@ import React, { useMemo } from "react";
 import Link from "next/link";
 import { Home } from "lucide-react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/app/components/utils/Icons";
-import type { DocPageData, DocVersionOption } from "../types/docs.type";
+import type {
+  DocBulletItem,
+  DocCalloutBlock,
+  DocCtaBlock,
+  DocPageData,
+  DocStepItem,
+  DocTableBlock,
+  DocVersionOption,
+} from "../types/docs.type";
 import { DocsCodeBlock } from "./DocsCodeBlock";
 import { DocsFeaturesGrid } from "./DocsFeaturesGrid";
 import { DocsHeroBanner } from "./DocsHeroBanner";
@@ -61,6 +69,148 @@ interface NavDocRef {
   groupName: string;
   docSlug: string;
   title: string;
+}
+
+function SectionCallout({ callout }: { callout: DocCalloutBlock }) {
+  return (
+    <div className="rounded-xl border border-primary/25 bg-gradient-to-r from-primary/[0.06] via-secondary/[0.04] to-transparent p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="mt-1 h-full min-h-[2.25rem] w-1 shrink-0 rounded-full bg-gradient-to-b from-primary to-secondary"
+        />
+        <div className="space-y-1">
+          <p className="text-xs font-bold uppercase tracking-wider text-primary">
+            {callout.label}
+          </p>
+          <p className="text-sm sm:text-[15px] leading-relaxed font-medium text-foreground">
+            {callout.text}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SectionBullets({ bullets }: { bullets: DocBulletItem[] }) {
+  return (
+    <ul className="space-y-2.5 pl-1">
+      {bullets.map((item, idx) => (
+        <li
+          key={item.title ?? idx}
+          className="flex items-start gap-2.5 text-sm sm:text-[15px] leading-7 text-foreground-muted"
+        >
+          <span
+            aria-hidden="true"
+            className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gradient-to-r from-primary to-secondary"
+          />
+          <span>
+            {item.title && (
+              <strong className="font-semibold text-foreground">
+                {item.title}:{" "}
+              </strong>
+            )}
+            {item.text}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SectionSteps({ steps }: { steps: DocStepItem[] }) {
+  return (
+    <ol className="space-y-3">
+      {steps.map((step, index) => (
+        <li
+          key={step.title}
+          className="flex items-start gap-3.5 rounded-xl border border-border bg-surface p-4 shadow-2xs"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-xs font-bold text-white shadow-xs">
+            {index + 1}
+          </span>
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-sm font-bold text-foreground">{step.title}</p>
+            <p className="text-sm leading-6 text-foreground-muted">
+              {step.description}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function SectionTable({ table }: { table: DocTableBlock }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-2xs">
+      <table className="w-full border-collapse text-left text-sm">
+        <thead>
+          <tr className="border-b border-border bg-background-alt/80">
+            {table.headers.map((header) => (
+              <th
+                key={header}
+                className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-foreground"
+              >
+                {header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border/70">
+          {table.rows.map((row, rowIndex) => (
+            <tr
+              key={row[0] ?? rowIndex}
+              className="transition-colors hover:bg-background-alt/40"
+            >
+              {row.map((cell, cellIndex) => (
+                <td
+                  key={`${rowIndex}-${cellIndex}`}
+                  className={`px-4 py-3 align-top leading-6 ${
+                    cellIndex === 0
+                      ? "font-semibold text-foreground whitespace-nowrap sm:whitespace-normal"
+                      : "text-foreground-muted"
+                  }`}
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function SectionCta({ cta }: { cta: DocCtaBlock }) {
+  return (
+    <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/[0.06] via-secondary/[0.04] to-surface p-6 sm:p-7 shadow-2xs">
+      <h3 className="text-lg sm:text-xl font-extrabold tracking-tight text-foreground">
+        {cta.title}
+      </h3>
+      <p className="mt-2 max-w-2xl text-sm sm:text-[15px] leading-relaxed text-foreground-muted">
+        {cta.description}
+      </p>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <Link
+          href={cta.primaryHref}
+          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-primary via-[#f03b05] to-secondary px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md shadow-primary/20 transition-all hover:shadow-lg hover:brightness-105"
+        >
+          <span>{cta.primaryLabel}</span>
+          <ChevronRightIcon className="h-4 w-4" />
+        </Link>
+        {cta.secondaryLabel && cta.secondaryHref && (
+          <Link
+            href={cta.secondaryHref}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:border-foreground/30 hover:bg-background-alt"
+          >
+            <span>{cta.secondaryLabel}</span>
+          </Link>
+        )}
+      </div>
+    </div>
+  );
 }
 
 interface DocsContentProps {
@@ -231,7 +381,16 @@ export function DocsContent({
                   {section.description}
                 </p>
 
+                {section.callout && <SectionCallout callout={section.callout} />}
+                {section.bullets && section.bullets.length > 0 && (
+                  <SectionBullets bullets={section.bullets} />
+                )}
+                {section.steps && section.steps.length > 0 && (
+                  <SectionSteps steps={section.steps} />
+                )}
+                {section.table && <SectionTable table={section.table} />}
                 {section.code && <DocsCodeBlock snippet={section.code} />}
+                {section.cta && <SectionCta cta={section.cta} />}
 
                 {section.children && section.children.length > 0 && (
                   <div className="space-y-6 pt-2">
@@ -247,6 +406,14 @@ export function DocsContent({
                         <p className="text-sm sm:text-[15px] leading-7 text-foreground-muted">
                           {sub.description}
                         </p>
+                        {sub.callout && <SectionCallout callout={sub.callout} />}
+                        {sub.bullets && sub.bullets.length > 0 && (
+                          <SectionBullets bullets={sub.bullets} />
+                        )}
+                        {sub.steps && sub.steps.length > 0 && (
+                          <SectionSteps steps={sub.steps} />
+                        )}
+                        {sub.table && <SectionTable table={sub.table} />}
                         {sub.code && <DocsCodeBlock snippet={sub.code} />}
                       </div>
                     ))}

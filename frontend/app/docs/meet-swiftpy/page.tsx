@@ -5,7 +5,8 @@ import { DocsServerView } from "../components/DocsServerView";
 
 export const metadata: Metadata = {
   title: "Meet SwiftPY — SwiftPY Documentation",
-  description: "Meet the Python framework for building modern APIs and applications.",
+  description:
+    "A new-generation Python framework uniting FastAPI-grade async routing, an expressive Active Record ORM, and a native AI & RAG stack in one coherent system.",
   alternates: { canonical: "/docs/meet-swiftpy" },
 };
 

@@ -5,7 +5,8 @@ import { DocsServerView } from "../components/DocsServerView";
 
 export const metadata: Metadata = {
   title: "Quick Start — SwiftPY Documentation",
-  description: "Create and run a small SwiftPY application.",
+  description:
+    "Install SwiftPY, scaffold your first project with the CLI, start the dev server, and ship your first async API endpoint in under 2 minutes.",
   alternates: { canonical: "/docs/quick-start" },
 };
 
