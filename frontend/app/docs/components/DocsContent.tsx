@@ -16,52 +16,52 @@ import type {
 import { DocsCodeBlock } from "./DocsCodeBlock";
 import { DocsFeaturesGrid } from "./DocsFeaturesGrid";
 import { DocsHeroBanner } from "./DocsHeroBanner";
+import { PublishedCallout } from "./PublishedCallout";
 import { VersionSelect } from "./VersionSelect";
-import { decodeHtmlEntities } from "@/lib/editor/markdown";
+import {
+  type PublishedHtmlSegment,
+  splitPublishedHtmlBlocks,
+} from "@/lib/editor/published-blocks";
 
-type RenderedSegment =
-  | { kind: "html"; html: string }
-  | { kind: "code"; language: string; label: string; code: string };
-
-function splitRenderedHtmlBlocks(html: string): RenderedSegment[] {
-  const segments: RenderedSegment[] = [];
-  const codeBlockRegex =
-    /<pre[^>]*><code(?:\s+[^>]*class="[^"]*\blanguage-([^"\s]+)[^"]*"[^>]*)?>([\s\S]*?)<\/code><\/pre>/gi;
-
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = codeBlockRegex.exec(html)) !== null) {
-    if (match.index > lastIndex) {
-      const before = html.slice(lastIndex, match.index).trim();
-      if (before) {
-        segments.push({ kind: "html", html: before });
-      }
+function renderPublishedSegments(
+  segments: PublishedHtmlSegment[],
+  keyPrefix = "seg",
+): React.ReactNode {
+  return segments.map((segment, index) => {
+    const key = `${keyPrefix}-${index}`;
+    if (segment.kind === "code") {
+      return (
+        <DocsCodeBlock
+          key={key}
+          snippet={{
+            language: segment.language,
+            label: segment.label,
+            code: segment.code,
+          }}
+        />
+      );
     }
 
-    const rawLang = (match[1] || "plaintext").trim();
-    const label =
-      rawLang === "python"
-        ? "Python"
-        : rawLang === "plaintext" || rawLang === "text"
-          ? "Code"
-          : rawLang.toUpperCase();
-    segments.push({
-      kind: "code",
-      language: rawLang,
-      label,
-      code: decodeHtmlEntities(match[2]).replace(/\n$/, ""),
-    });
-    lastIndex = codeBlockRegex.lastIndex;
-  }
-
-  if (lastIndex < html.length) {
-    const remaining = html.slice(lastIndex).trim();
-    if (remaining) {
-      segments.push({ kind: "html", html: remaining });
+    if (segment.kind === "callout") {
+      return (
+        <PublishedCallout
+          key={key}
+          type={segment.calloutType}
+          label={segment.label}
+        >
+          {renderPublishedSegments(segment.segments, `${key}-body`)}
+        </PublishedCallout>
+      );
     }
-  }
 
-  return segments;
+    return (
+      <div
+        key={key}
+        className="published-content max-w-none"
+        dangerouslySetInnerHTML={{ __html: segment.html }}
+      />
+    );
+  });
 }
 
 interface NavDocRef {
@@ -235,12 +235,12 @@ export function DocsContent({
   standalone = false,
 }: DocsContentProps) {
   const renderedSegments = useMemo(
-    () => (doc.renderedHtml ? splitRenderedHtmlBlocks(doc.renderedHtml) : []),
+    () => (doc.renderedHtml ? splitPublishedHtmlBlocks(doc.renderedHtml) : []),
     [doc.renderedHtml]
   );
   const groupDescriptionSegments = useMemo(
     () => doc.renderedGroupDescription
-      ? splitRenderedHtmlBlocks(doc.renderedGroupDescription)
+      ? splitPublishedHtmlBlocks(doc.renderedGroupDescription)
       : [],
     [doc.renderedGroupDescription]
   );
@@ -302,46 +302,12 @@ export function DocsContent({
       <div className="mt-8 space-y-8">
         {groupDescriptionSegments.length > 0 && (
           <div className="space-y-5">
-            {groupDescriptionSegments.map((segment, index) =>
-              segment.kind === "code" ? (
-                <DocsCodeBlock
-                  key={`code-${index}`}
-                  snippet={{
-                    language: segment.language,
-                    label: segment.label,
-                    code: segment.code,
-                  }}
-                />
-              ) : (
-                <div
-                  key={`html-${index}`}
-                  className="published-content max-w-none"
-                  dangerouslySetInnerHTML={{ __html: segment.html }}
-                />
-              )
-            )}
+            {renderPublishedSegments(groupDescriptionSegments, "group-desc")}
           </div>
         )}
         {doc.renderedHtml ? (
           <div id="overview" className="scroll-mt-24 space-y-5">
-            {renderedSegments.map((segment, index) =>
-              segment.kind === "code" ? (
-                <DocsCodeBlock
-                  key={`code-${index}`}
-                  snippet={{
-                    language: segment.language,
-                    label: segment.label,
-                    code: segment.code,
-                  }}
-                />
-              ) : (
-                <div
-                  key={`html-${index}`}
-                  className="published-content max-w-none"
-                  dangerouslySetInnerHTML={{ __html: segment.html }}
-                />
-              )
-            )}
+            {renderPublishedSegments(renderedSegments, "doc-body")}
           </div>
         ) : (
           <>

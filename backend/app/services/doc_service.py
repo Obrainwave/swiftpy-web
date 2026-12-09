@@ -16,6 +16,13 @@ from app.repositories.doc_version_repository import DocVersionRepository
 ALLOWED_PUBLIC_STORAGE_FOLDERS = frozenset(
     {"doc_groups", "doc_contents", "blog_categories", "blog_posts", "blog_posts/thumbnails", "authors"}
 )
+PUBLIC_STORAGE_CONTENT_TYPES = {
+    ".webp": "image/webp",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+}
 
 
 class DocService:
@@ -77,5 +84,6 @@ class DocService:
             raise NotFoundError("File not found")
 
         content = await disk.read(relative_path)
+        explicit_type = PUBLIC_STORAGE_CONTENT_TYPES.get(posix.suffix.lower())
         guessed, _ = mimetypes.guess_type(filename)
-        return content, guessed or "application/octet-stream"
+        return content, explicit_type or guessed or "application/octet-stream"

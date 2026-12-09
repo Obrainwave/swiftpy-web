@@ -17,7 +17,7 @@ from app.services.admin.blog_post_service import BlogPostService
 
 class BlogControllerTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
-        app = Application(config={}, auto_discover_providers=False)
+        app = Application(auto_discover_providers=False)
         self.categories = AsyncMock(spec=BlogCategoryService)
         self.posts = AsyncMock(spec=BlogPostService)
         self.comments = AsyncMock(spec=BlogCommentService)
@@ -72,12 +72,32 @@ class BlogControllerTests(unittest.IsolatedAsyncioTestCase):
         )
         for path, name, service, payload in cases:
             with self.subTest(entity=name):
-                list_service = getattr(service, f"get_blog_{path}")
+                list_method = (
+                    f"paginate_blog_{path}"
+                    if path in {"categories", "posts"}
+                    else f"get_blog_{path}"
+                )
+                list_service = getattr(service, list_method)
                 get_service = getattr(service, f"get_blog_{name}")
                 create_service = getattr(service, f"create_blog_{name}")
                 update_service = getattr(service, f"update_blog_{name}")
                 delete_service = getattr(service, f"delete_blog_{name}")
-                list_service.return_value = [{"id": 7}]
+                list_payload = (
+                    {
+                        "data": [{"id": 7}],
+                        "current_page": 1,
+                        "per_page": 20,
+                        "total": 1,
+                        "last_page": 1,
+                        "from": 1,
+                        "to": 1,
+                        "has_more_pages": False,
+                        "has_previous_page": False,
+                    }
+                    if path in {"categories", "posts"}
+                    else [{"id": 7}]
+                )
+                list_service.return_value = list_payload
                 get_service.return_value = {"id": 7}
                 create_service.return_value = {"id": 7}
                 update_service.return_value = {"id": 7}
@@ -85,7 +105,7 @@ class BlogControllerTests(unittest.IsolatedAsyncioTestCase):
 
                 result = await self.client.get(f"/{path}")
                 self.assertEqual(result.status_code, 200)
-                self.assertEqual(result.json()["data"], [{"id": 7}])
+                self.assertEqual(result.json()["data"], list_payload)
                 result = await self.client.get(f"/{path}/7")
                 self.assertEqual(result.json()["data"], {"id": 7})
                 get_service.assert_awaited_once_with(7)

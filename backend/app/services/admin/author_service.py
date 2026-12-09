@@ -56,7 +56,11 @@ class AuthorService:
             }
         )
         try:
-            async with store_blog_images(data, self._uploads(display_picture)) as payload:
+            async with store_blog_images(
+                data,
+                self._uploads(display_picture),
+                dimension_fields=("display_picture",),
+            ) as payload:
                 author = await self.repo.create_author({**payload, "user_id": user.id})
         except Exception:
             await self.repo.delete_user(user.id)
@@ -108,7 +112,11 @@ class AuthorService:
                 await self.get_author(author_id)
             ).display_picture
 
-        async with store_blog_images(data, self._uploads(display_picture)) as payload:
+        async with store_blog_images(
+            data,
+            self._uploads(display_picture),
+            dimension_fields=("display_picture",),
+        ) as payload:
             author = await self.repo.update_author(author_id, payload)
         if previous:
             current = {"display_picture": payload.get("display_picture")}

@@ -3,7 +3,7 @@ from __future__ import annotations
 from swiftpy.http.request import Request
 from swiftpy.http.response import Response
 
-from app.helpers.helpers import success
+from app.helpers.helpers import parse_pagination_params, success
 from app.http.requests.admin.blog_request import (
     BlogCategoryCreateRequest,
     BlogCategoryUpdateRequest,
@@ -20,8 +20,16 @@ from app.services.admin.blog_post_service import BlogPostService
 class BlogController:
     """Admin endpoints for blog categories, posts, and comments."""
 
-    async def categories(self, service: BlogCategoryService) -> Response:
-        categories = await service.get_blog_categories()
+    async def categories(self, request: Request, service: BlogCategoryService) -> Response:
+        page, per_page = parse_pagination_params(
+            request.query_params, default_per_page=20
+        )
+        search = request.query_params.get("search", "")
+        categories = await service.paginate_blog_categories(
+            page=page,
+            per_page=per_page,
+            search=search,
+        )
         return success("Blog categories fetched successfully", categories)
 
     async def get_category(self, category_id: int, service: BlogCategoryService) -> Response:
@@ -31,17 +39,8 @@ class BlogController:
     async def create_category(
         self, request: Request, form: BlogCategoryCreateRequest, service: BlogCategoryService
     ) -> Response:
-        validated = await request.validate({
-            'name': 'required|str|max:255|unique:blog_categories,name',
-            'slug': 'required|str|max:255|unique:blog_categories,slug',
-            'parent_id': 'nullable|exists:blog_categories,id',
-            'is_active': 'required|bool',
-            'description': 'nullable|str|max:65535',
-            'sort_order': 'required|int|min:0',
-            'image': 'nullable|image|mimes:jpg,jpeg,png,gif|max:2048',
-        })
         category = await service.create_blog_category(
-            validated, image=await request.file("image")
+            form.validated(), image=await request.file("image")
         )
         return success("Blog category created successfully", category)
 
@@ -61,8 +60,29 @@ class BlogController:
         result = await service.delete_blog_category(category_id)
         return success("Blog category deleted successfully", result)
 
-    async def posts(self, service: BlogPostService) -> Response:
-        return success("Blog posts fetched successfully", await service.get_blog_posts())
+    async def posts(self, request: Request, service: BlogPostService) -> Response:
+        page, per_page = parse_pagination_params(
+            request.query_params, default_per_page=20
+        )
+        search = request.query_params.get("search", "")
+        status = request.query_params.get("status", "")
+        raw_category = request.query_params.get("blog_category_id", "").strip()
+        blog_category_id: int | None = None
+        if raw_category and raw_category != "all":
+            try:
+                parsed_cat = int(raw_category)
+                if parsed_cat >= 1:
+                    blog_category_id = parsed_cat
+            except ValueError:
+                blog_category_id = None
+        posts = await service.paginate_blog_posts(
+            page=page,
+            per_page=per_page,
+            search=search,
+            status=status,
+            blog_category_id=blog_category_id,
+        )
+        return success("Blog posts fetched successfully", posts)
 
     async def get_post(self, post_id: int, service: BlogPostService) -> Response:
         return success("Blog post fetched successfully", await service.get_blog_post(post_id))

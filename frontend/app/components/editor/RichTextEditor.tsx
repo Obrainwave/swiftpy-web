@@ -28,6 +28,7 @@ import { TableCell } from "@tiptap/extension-table-cell";
 import { ImagePlus, Loader2, Upload, X } from "lucide-react";
 import { EditorToolbar } from "./EditorToolbar";
 import { CodeBlockExtension } from "./CodeBlockExtension";
+import { CalloutExtension } from "./CalloutExtension";
 import {
   hasSemanticHtmlMarkup,
   htmlToMarkdown,
@@ -38,6 +39,8 @@ import { isSafeUrl } from "@/lib/editor/sanitize";
 import { resolvePublicStorageUrl } from "@/lib/docs/group-icons";
 import { uploadDocMediaApi } from "@/app/admin/docs/api/docs.api";
 import { getApiErrorMessage } from "@/app/api/error";
+import { ImageDimensionsFields } from "@/app/components/form/ImageDimensionsFields";
+import { validateImageDimensions } from "@/lib/form/image-dimensions";
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set([
@@ -73,6 +76,8 @@ export default function RichTextEditor({
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
   const [selectedPreviewUrl, setSelectedPreviewUrl] = useState<string | null>(null);
   const [imageAlt, setImageAlt] = useState("");
+  const [imageWidth, setImageWidth] = useState("");
+  const [imageHeight, setImageHeight] = useState("");
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState("");
   const [dragOver, setDragOver] = useState(false);
@@ -139,12 +144,18 @@ export default function RichTextEditor({
     setSelectedImageFile(null);
     setSelectedPreviewUrl(null);
     setImageAlt("");
+    setImageWidth("");
+    setImageHeight("");
     setImageError("");
     setDragOver(false);
     pendingImagePosRef.current = null;
   };
 
-  const uploadAndInsertImage = async (file: File, explicitAlt?: string) => {
+  const uploadAndInsertImage = async (
+    file: File,
+    explicitAlt?: string,
+    dimensionsInput?: { width?: string; height?: string }
+  ) => {
     const validationError = validateImageFile(file);
     if (validationError) {
       setImageError(validationError);
@@ -152,10 +163,27 @@ export default function RichTextEditor({
       return;
     }
 
+    const parsedDimensions = validateImageDimensions(
+      dimensionsInput?.width ?? "",
+      dimensionsInput?.height ?? ""
+    );
+    if (parsedDimensions.hasError) {
+      setImageError(
+        parsedDimensions.widthError ??
+          parsedDimensions.heightError ??
+          "Invalid image dimensions."
+      );
+      setImageOpen(true);
+      return;
+    }
+
     setImageUploading(true);
     setImageError("");
     try {
-      const uploaded = await uploadDocMediaApi(file);
+      const uploaded = await uploadDocMediaApi(file, {
+        width: parsedDimensions.width,
+        height: parsedDimensions.height,
+      });
       const resolvedUrl =
         resolvePublicStorageUrl(uploaded.path) ??
         resolvePublicStorageUrl(uploaded.url);
@@ -175,6 +203,8 @@ export default function RichTextEditor({
       setSelectedImageFile(null);
       setSelectedPreviewUrl(null);
       setImageAlt("");
+      setImageWidth("");
+      setImageHeight("");
       setImageOpen(false);
     } catch (error) {
       setImageOpen(true);
@@ -201,6 +231,7 @@ export default function RichTextEditor({
       TableHeader,
       TableCell,
       CodeBlockExtension,
+      CalloutExtension,
     ],
     content: markdownToHtml(value),
     editorProps: {
@@ -308,6 +339,8 @@ export default function RichTextEditor({
     setSelectedImageFile(null);
     setSelectedPreviewUrl(null);
     setImageAlt("");
+    setImageWidth("");
+    setImageHeight("");
     setImageError("");
     setDragOver(false);
     setImageOpen(true);
@@ -570,7 +603,7 @@ export default function RichTextEditor({
                         Click to choose an image or drag and drop
                       </p>
                       <p className="mt-1 text-xs text-foreground-muted">
-                        PNG, JPG, WebP, or GIF up to 2MB
+                        PNG, JPG, WebP, or GIF up to 2MB · Converted to WebP
                       </p>
                     </>
                   )}
@@ -588,7 +621,10 @@ export default function RichTextEditor({
                       if (event.key === "Enter") {
                         event.preventDefault();
                         if (selectedImageFile && !imageUploading) {
-                          void uploadAndInsertImage(selectedImageFile, imageAlt);
+                          void uploadAndInsertImage(selectedImageFile, imageAlt, {
+                            width: imageWidth,
+                            height: imageHeight,
+                          });
                         }
                       } else if (event.key === "Escape") {
                         event.preventDefault();
@@ -600,6 +636,28 @@ export default function RichTextEditor({
                     className="w-full rounded-lg border border-border bg-background px-3 py-2 outline-none focus:border-primary disabled:opacity-60"
                   />
                 </label>
+
+                <ImageDimensionsFields
+                  width={imageWidth}
+                  height={imageHeight}
+                  onWidthChange={(val) => {
+                    setImageWidth(val);
+                    if (imageError) setImageError("");
+                  }}
+                  onHeightChange={(val) => {
+                    setImageHeight(val);
+                    if (imageError) setImageError("");
+                  }}
+                  disabled={imageUploading}
+                  onEnterKey={() => {
+                    if (selectedImageFile && !imageUploading) {
+                      void uploadAndInsertImage(selectedImageFile, imageAlt, {
+                        width: imageWidth,
+                        height: imageHeight,
+                      });
+                    }
+                  }}
+                />
 
                 {imageError && (
                   <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
@@ -621,7 +679,10 @@ export default function RichTextEditor({
                     disabled={!selectedImageFile || imageUploading}
                     onClick={() => {
                       if (selectedImageFile) {
-                        void uploadAndInsertImage(selectedImageFile, imageAlt);
+                        void uploadAndInsertImage(selectedImageFile, imageAlt, {
+                          width: imageWidth,
+                          height: imageHeight,
+                        });
                       }
                     }}
                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 font-semibold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"

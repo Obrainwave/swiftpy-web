@@ -25,6 +25,24 @@ class BlogPostService:
     async def get_blog_posts(self) -> list[BlogPost]:
         return await self.repo.get_blog_posts()
 
+    async def paginate_blog_posts(
+        self,
+        *,
+        page: int = 1,
+        per_page: int = 20,
+        search: str | None = None,
+        status: str | None = None,
+        blog_category_id: int | None = None,
+    ) -> dict[str, Any]:
+        paginator = await self.repo.paginate_blog_posts(
+            page=page,
+            per_page=per_page,
+            search=search,
+            status=status,
+            blog_category_id=blog_category_id,
+        )
+        return paginator.to_dict()
+
     async def get_blog_post(self, post_id: int) -> BlogPost:
         post = await self.repo.get_blog_post(post_id)
         if post is None:
@@ -55,7 +73,9 @@ class BlogPostService:
         data["read_time"] = estimate_read_time(data.get("content", ""))
         if "is_featured" not in data:
             data["is_featured"] = False
-        async with store_blog_images(data, uploads) as payload:
+        async with store_blog_images(
+            data, uploads, dimension_fields=("thumbnail", "image")
+        ) as payload:
             return await self.repo.create_blog_post(payload)
 
     async def update_blog_post(
@@ -82,7 +102,9 @@ class BlogPostService:
         if "is_featured" not in data:
             data["is_featured"] = False
             
-        async with store_blog_images(data, uploads) as payload:
+        async with store_blog_images(
+            data, uploads, dimension_fields=("thumbnail", "image")
+        ) as payload:
             post = await self.repo.update_blog_post(post_id, payload)
         if previous:
             current = {field: payload.get(field, value) for field, value in previous.items()}

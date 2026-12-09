@@ -5,6 +5,7 @@ from typing import Any
 from swiftpy.validation.form_request import FormRequest
 
 from app.http.requests.admin.blog_request import _without_multipart_uploads
+from app.services.admin.image_uploads import image_dimension_rules
 
 
 def _profile_rules() -> dict[str, str]:
@@ -14,6 +15,7 @@ def _profile_rules() -> dict[str, str]:
         "specialty": "required|str|max:255",
         "bio": "required|str",
         "display_picture": "nullable|str|max:255",
+        **image_dimension_rules("display_picture"),
         "github_url": "nullable|url|max:255",
         "linkedin_url": "nullable|url|max:255",
         "twitter_url": "nullable|url|max:255",

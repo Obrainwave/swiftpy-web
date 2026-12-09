@@ -7,21 +7,32 @@ from swiftpy.core.container import get_container
 from swiftpy.http.request import Request
 from swiftpy.http.response import Response
 
-from app.helpers.helpers import success
+from app.helpers.helpers import parse_pagination_params, success
 from app.jobs.record_blog_post_view_job import RecordBlogPostViewJob
 from app.services.blog_service import BlogService
 
 
 class BlogController:
-    async def categories(self, service: BlogService) -> Response:
-        return success("Blog categories fetched successfully", await service.get_categories())
+    async def categories(self, request: Request, service: BlogService) -> Response:
+        page, per_page = parse_pagination_params(
+            request.query_params, default_per_page=50
+        )
+        return success(
+            "Blog categories fetched successfully",
+            await service.get_categories(page=page, per_page=per_page),
+        )
 
     async def posts(self, request: Request, service: BlogService) -> Response:
+        page, per_page = parse_pagination_params(
+            request.query_params, default_per_page=50
+        )
         return success(
             "Blog posts fetched successfully",
             await service.get_posts(
-                request.query_params.get("search", ""),
-                request.query_params.get("category", ""),
+                category=request.query_params.get("category", ""),
+                search=request.query_params.get("search", ""),
+                page=page,
+                per_page=per_page,
             ),
         )
 

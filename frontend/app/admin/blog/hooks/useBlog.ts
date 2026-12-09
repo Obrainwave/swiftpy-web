@@ -7,14 +7,17 @@ import {
   deleteBlogPostApi,
   getBlogAuthorsApi,
   getBlogCategoriesApi,
+  getBlogCategoriesPageApi,
   getBlogCommentsApi,
   getBlogPostApi,
   getBlogPostViewsApi,
   getBlogPostsApi,
+  getBlogPostsPageApi,
   updateBlogCategoryApi,
   updateBlogCommentApi,
   updateBlogPostApi,
 } from "../api/blog.api";
+import { normalizePaginatedResponse } from "@/lib/api/pagination";
 
 const BLOG_QUERY_KEY = ["admin-blog"];
 
@@ -46,6 +49,24 @@ export function useBlogCategories() {
   };
 }
 
+export function usePaginatedBlogCategories(
+  params: { page?: number; perPage?: number; search?: string } = {}
+) {
+  const page = params.page ?? 1;
+  const perPage = params.perPage ?? 20;
+  const search = params.search ?? "";
+  const query = useQuery({
+    queryKey: [...BLOG_QUERY_KEY, "categories", "page", page, perPage, search],
+    queryFn: () => getBlogCategoriesPageApi({ page, perPage, search }),
+  });
+  const pagination = normalizePaginatedResponse(query.data ?? [], perPage);
+  return {
+    ...query,
+    categories: pagination.data,
+    pagination,
+  };
+}
+
 export function useBlogPosts() {
   const refresh = useRefreshBlog();
   const query = useQuery({
@@ -58,6 +79,42 @@ export function useBlogPosts() {
     createPost: useMutation({ mutationFn: createBlogPostApi, onSuccess: refresh }),
     updatePost: useMutation({ mutationFn: updateBlogPostApi, onSuccess: refresh }),
     deletePost: useMutation({ mutationFn: deleteBlogPostApi, onSuccess: refresh }),
+  };
+}
+
+export function usePaginatedBlogPosts(
+  params: {
+    page?: number;
+    perPage?: number;
+    search?: string;
+    status?: string;
+    categoryId?: string;
+  } = {}
+) {
+  const page = params.page ?? 1;
+  const perPage = params.perPage ?? 20;
+  const search = params.search ?? "";
+  const status = params.status ?? "all";
+  const categoryId = params.categoryId ?? "all";
+  const query = useQuery({
+    queryKey: [
+      ...BLOG_QUERY_KEY,
+      "posts",
+      "page",
+      page,
+      perPage,
+      search,
+      status,
+      categoryId,
+    ],
+    queryFn: () =>
+      getBlogPostsPageApi({ page, perPage, search, status, categoryId }),
+  });
+  const pagination = normalizePaginatedResponse(query.data ?? [], perPage);
+  return {
+    ...query,
+    posts: pagination.data,
+    pagination,
   };
 }
 

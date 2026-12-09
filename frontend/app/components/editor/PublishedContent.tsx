@@ -1,29 +1,22 @@
-import { marked } from "marked";
 import { codeToHtml } from "shiki";
-import { sanitizeHtml } from "@/lib/editor/sanitize";
+import { decodeHtmlEntities, markdownToHtml } from "@/lib/editor/markdown";
 import PublishedCopyScript from "./PublishedCopyScript";
-
-function decodeHtml(value: string): string {
-  return value
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, "&");
-}
 
 export default async function PublishedContent({ markdown }: { markdown: string }) {
   if (!markdown.trim()) return null;
 
-  const parsed = marked.parse(markdown, { gfm: true });
-  const source = sanitizeHtml(typeof parsed === "string" ? parsed : "");
+  const source = markdownToHtml(markdown);
   const withHighlightedCode = await Promise.all(
-    Array.from(source.matchAll(/<pre><code(?: class="language-([^"]+)")?>([\s\S]*?)<\/code><\/pre>/g))
+    Array.from(
+      source.matchAll(
+        /<pre[^>]*><code(?:\s+[^>]*class="[^"]*\blanguage-([^"\s]+)[^"]*"[^>]*)?>([\s\S]*?)<\/code><\/pre>/g,
+      ),
+    )
   ).then(async (matches) => {
     let rendered = source;
     for (const match of matches) {
       const [full, language = "text", encodedCode] = match;
-      const code = decodeHtml(encodedCode);
+      const code = decodeHtmlEntities(encodedCode);
       let highlighted: string;
       try {
         highlighted = await codeToHtml(code, {

@@ -8,6 +8,11 @@ from swiftpy.auth import auth
 from swiftpy.filesystem import UploadedFile
 from app.repositories.admin.doc_repository import DocRepository
 from app.repositories.admin.doc_group_repository import DocGroupRepository
+from app.services.admin.image_uploads import (
+    MAX_UPLOAD_IMAGE_DIMENSION,
+    parse_optional_dimension,
+    process_and_store_webp_upload,
+)
 
 _DOC_CONTENT_UPLOAD_DIR = "uploads/doc_contents"
 
@@ -65,19 +70,30 @@ class DocService:
         
         return result
 
-    async def upload_editor_image(self, image: UploadedFile | None) -> dict[str, str]:
-        """Validate and store a rich-text editor image upload on the public disk."""
+    async def upload_editor_image(
+        self,
+        image: UploadedFile | None,
+        *,
+        width: Any = None,
+        height: Any = None,
+    ) -> dict[str, str]:
+        """Validate, optionally resize, convert to WebP, and store a rich-text editor image."""
         if image is None:
             raise ValidationException({"image": ["Please select an image file to upload."]})
 
-        await image.validate(
-            {
-                "max_size": "2MB",
-                "extensions": ["jpg", "jpeg", "png", "webp", "gif"],
-                "magic_bytes": True,
-            }
+        parsed_width = parse_optional_dimension(
+            width, field_name="width", max_dimension=MAX_UPLOAD_IMAGE_DIMENSION
         )
-        stored_path = await image.store(_DOC_CONTENT_UPLOAD_DIR, disk="public")
+        parsed_height = parse_optional_dimension(
+            height, field_name="height", max_dimension=MAX_UPLOAD_IMAGE_DIMENSION
+        )
+        stored_path = await process_and_store_webp_upload(
+            image,
+            _DOC_CONTENT_UPLOAD_DIR,
+            width=parsed_width,
+            height=parsed_height,
+            error_field="image",
+        )
         public_relative = stored_path.removeprefix("uploads/")
         return {
             "path": stored_path,

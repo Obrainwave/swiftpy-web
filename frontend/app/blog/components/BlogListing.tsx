@@ -1,22 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, PenLine, Search } from "lucide-react";
 import { Button } from "@/app/components/utils/Button";
+import { PaginationBar } from "@/app/components/utils/PaginationBar";
 import { Input } from "@/app/components/form/Input";
-import { useBlogCategories, useBlogPosts } from "../hooks/useBlog";
+import { SearchableGroupedSelect } from "@/app/components/form/SearchableGroupedSelect";
+import { buildBlogCategorySelectOptions } from "@/lib/blog/category-options";
+import { normalizePaginatedResponse } from "@/lib/api/pagination";
+import { useBlogCategories, usePaginatedPublicBlogPosts } from "../hooks/useBlog";
 import PostCard from "./PostCard";
 import BlogImage from "./BlogImage";
 
 export default function BlogListing() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
+  const [page, setPage] = useState(1);
   const categoriesQuery = useBlogCategories();
-  const postsQuery = useBlogPosts(search.trim(), category);
+  const postsQuery = usePaginatedPublicBlogPosts(search.trim(), category, page, 50);
+  const categoryOptions = useMemo(
+    () =>
+      buildBlogCategorySelectOptions(categoriesQuery.data ?? [], {
+        valueBy: "slug",
+        maxLevels: 3,
+      }),
+    [categoriesQuery.data]
+  );
   const filtering = Boolean(search.trim() || category);
-  const allPosts = postsQuery.data ?? [];
-  const featured = !filtering ? allPosts[0] : undefined;
+  const pagination = normalizePaginatedResponse(postsQuery.data ?? [], 50);
+  const allPosts = pagination.data;
+  const featured = page === 1 && !filtering ? allPosts[0] : undefined;
   const posts = featured ? allPosts.slice(1) : allPosts;
 
   return (
@@ -93,24 +107,29 @@ export default function BlogListing() {
                 aria-label="Search posts"
                 placeholder="Search posts..."
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
                 leftIcon={<Search className="h-4 w-4" aria-hidden="true" />}
                 containerClassName="sm:w-56"
               />
-              <label>
-                <span className="sr-only">Filter by category</span>
-                <select
-                  value={category}
-                  onChange={(event) => setCategory(event.target.value)}
-                  disabled={categoriesQuery.isLoading || categoriesQuery.isError}
-                  className="w-full rounded-md border border-border bg-surface px-3.5 py-2.5 text-sm text-foreground outline-hidden transition-colors focus:border-secondary focus:ring-2 focus:ring-secondary/20 disabled:opacity-60 sm:w-44"
-                >
-                  <option value="">All categories</option>
-                  {categoriesQuery.data?.map((item) => (
-                    <option key={item.id} value={item.slug}>{item.name}</option>
-                  ))}
-                </select>
-              </label>
+              <SearchableGroupedSelect
+                id="public-blog-category-filter"
+                ariaLabel="Filter by category"
+                options={categoryOptions}
+                emptyOption={{ value: "", label: "All categories" }}
+                value={category}
+                onChange={(nextValue) => {
+                  setCategory(nextValue);
+                  setPage(1);
+                }}
+                placeholder="All categories"
+                searchPlaceholder="Search category..."
+                emptyMessage="No matching categories."
+                disabled={categoriesQuery.isLoading || categoriesQuery.isError}
+                className="w-full sm:w-52"
+              />
             </div>
           </div>
           {categoriesQuery.isError && (
@@ -135,6 +154,18 @@ export default function BlogListing() {
               {filtering ? "No articles match your search and category." : "No articles are available yet. Check back soon."}
             </p>
           ) : null}
+          <PaginationBar
+            currentPage={pagination.current_page}
+            lastPage={pagination.last_page}
+            total={pagination.total}
+            from={pagination.from}
+            to={pagination.to}
+            onPageChange={setPage}
+            disabled={postsQuery.isFetching}
+            hideWhenSinglePage
+            itemLabel="articles"
+            className="mt-8 px-0 pt-6"
+          />
         </section>
       </div>
     </div>

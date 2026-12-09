@@ -17,6 +17,8 @@ import { useAutoSlug, useGroups, useVersions } from "../hooks";
 import type { DocGroup, DocGroupPayload } from "../types/docs.type";
 import GradientButton from "@/app/components/utils/GradientButton";
 import RichTextEditor from "@/app/components/editor/RichTextEditor";
+import { ImageDimensionsFields } from "@/app/components/form/ImageDimensionsFields";
+import { validateImageDimensions } from "@/lib/form/image-dimensions";
 import {
   DOC_GROUP_ICON_OPTIONS,
   getDocGroupIcon,
@@ -48,6 +50,10 @@ export default function DocGroupsPage() {
   const [formIcon, setFormIcon] = useState<string>("");
   const [formImageFile, setFormImageFile] = useState<File | null>(null);
   const [objectPreviewUrl, setObjectPreviewUrl] = useState<string | null>(null);
+  const [imageWidth, setImageWidth] = useState("");
+  const [imageHeight, setImageHeight] = useState("");
+  const [widthError, setWidthError] = useState("");
+  const [heightError, setHeightError] = useState("");
   const nameSlug = useAutoSlug();
 
   useEffect(() => {
@@ -76,6 +82,10 @@ export default function DocGroupsPage() {
     setFormIcon(group?.icon ?? "");
     setFormImageFile(null);
     setObjectPreviewUrl(null);
+    setImageWidth("");
+    setImageHeight("");
+    setWidthError("");
+    setHeightError("");
     nameSlug.reset(group?.name ?? "", group?.slug ?? "");
     setFormVersionId(
       String(
@@ -96,6 +106,15 @@ export default function DocGroupsPage() {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const dimensions = validateImageDimensions(imageWidth, imageHeight);
+    if (dimensions.hasError) {
+      setWidthError(dimensions.widthError ?? "");
+      setHeightError(dimensions.heightError ?? "");
+      return;
+    }
+    setWidthError("");
+    setHeightError("");
+
     const form = new FormData(event.currentTarget);
     const parentValue = String(form.get("parent_id") ?? "");
     const payload: DocGroupPayload = {
@@ -110,6 +129,8 @@ export default function DocGroupsPage() {
       example_link: String(form.get("example_link") ?? "").trim() || null,
       is_active: form.get("is_active") === "on",
       imageFile: formImageFile,
+      width: dimensions.width,
+      height: dimensions.height,
     };
 
     if (editing) {
@@ -469,7 +490,7 @@ export default function DocGroupsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="file"
-                      accept="image/png,image/jpeg,image/webp"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
                       onChange={handleImageChange}
                       className="block w-full max-w-xs text-xs text-foreground-muted file:mr-3 file:rounded-lg file:border file:border-border file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-foreground hover:file:bg-background-alt cursor-pointer"
                     />
@@ -489,11 +510,25 @@ export default function DocGroupsPage() {
                     )}
                   </div>
                   <p className="text-xs text-foreground-muted">
-                    Displayed on the right side of the documentation hero banner (PNG, JPG, or WebP, max 2MB).
+                    Displayed on the right side of the documentation hero banner (PNG, JPG, WebP, or GIF, max 2MB · Converted to WebP).
                   </p>
                 </div>
               </div>
               <DocsFieldError message={fieldErrors.image} />
+              <ImageDimensionsFields
+                width={imageWidth}
+                height={imageHeight}
+                onWidthChange={(val) => {
+                  setImageWidth(val);
+                  if (widthError) setWidthError("");
+                }}
+                onHeightChange={(val) => {
+                  setImageHeight(val);
+                  if (heightError) setHeightError("");
+                }}
+                widthError={widthError || fieldErrors.width || fieldErrors.image_width}
+                heightError={heightError || fieldErrors.height || fieldErrors.image_height}
+              />
             </div>
 
             <div className="space-y-1.5">

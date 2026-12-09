@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from swiftpy import NotFoundError
-from swiftpy.database import escape_like
+from swiftpy.database import Paginator, escape_like
 
 from app.models.blog_category import BlogCategory
 from app.models.blog_post import BlogPost
@@ -10,6 +10,15 @@ from app.models.blog_post import BlogPost
 class BlogRepository:
     async def get_categories(self) -> list[BlogCategory]:
         return await BlogCategory.where("is_active", True).order_by("sort_order").get()
+
+    async def paginate_categories(
+        self, *, page: int = 1, per_page: int = 50
+    ) -> Paginator[BlogCategory]:
+        return await (
+            BlogCategory.where("is_active", True)
+            .order_by("sort_order")
+            .paginate(per_page=per_page, page=page)
+        )
 
     async def get_posts(self, search: str = "", category: str = "") -> list[BlogPost]:
         query = (

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from swiftpy import Request
+from swiftpy import Request, ValidationError, ValidationException
+from swiftpy.filesystem.exceptions import FileValidationError
 from swiftpy.http.exceptions import HttpException
 from swiftpy.http.response import Response
 from swiftpy.validation import validate
@@ -15,6 +16,7 @@ from app.http.requests.admin.doc_request import (
 from app.services.admin.doc_group_service import DocGroupService
 from app.services.admin.doc_service import DocService
 from app.services.admin.doc_version_service import DocVersionService
+from app.services.admin.image_uploads import image_dimension_rules
 
 
 class DocController:
@@ -87,6 +89,8 @@ class DocController:
             image = await request.file("image")
             group = await service.create_doc_group(form.validated(), image)
             return success("Documentation group created successfully", group)
+        except (ValidationError, ValidationException, FileValidationError):
+            raise
         except HttpException as e:
             raise ServerInternalException(
                 f"An error occurred while creating the documentation group: {str(e)}"
@@ -110,6 +114,7 @@ class DocController:
                         "icon": "required|str|max:64",
                         "example_link": "nullable|url",
                         "is_active": "nullable|bool",
+                        **image_dimension_rules("image"),
                     },
                 )
             )
@@ -179,6 +184,11 @@ class DocController:
             )
 
     async def upload_media(self, request: Request, service: DocService) -> Response:
+        validated = await request.validate(image_dimension_rules())
         image = await request.file("image")
-        uploaded = await service.upload_editor_image(image)
+        uploaded = await service.upload_editor_image(
+            image,
+            width=validated.get("width"),
+            height=validated.get("height"),
+        )
         return success("Documentation image uploaded successfully", uploaded)

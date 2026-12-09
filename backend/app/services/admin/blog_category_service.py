@@ -22,6 +22,20 @@ class BlogCategoryService:
     async def get_blog_categories(self) -> list[BlogCategory]:
         return await self.repo.get_blog_categories()
 
+    async def paginate_blog_categories(
+        self,
+        *,
+        page: int = 1,
+        per_page: int = 20,
+        search: str | None = None,
+    ) -> dict[str, Any]:
+        paginator = await self.repo.paginate_blog_categories(
+            page=page,
+            per_page=per_page,
+            search=search,
+        )
+        return paginator.to_dict()
+
     async def get_blog_category(self, category_id: int) -> BlogCategory:
         category = await self.repo.get_blog_category(category_id)
         if category is None:
@@ -34,7 +48,9 @@ class BlogCategoryService:
         uploads = (
             {"image": (image, "uploads/blog_categories")} if image is not None else {}
         )
-        async with store_blog_images(data, uploads) as payload:
+        async with store_blog_images(
+            data, uploads, dimension_fields=("image",)
+        ) as payload:
             return await self.repo.create_blog_category(payload)
 
     async def update_blog_category(
@@ -50,7 +66,9 @@ class BlogCategoryService:
         uploads = (
             {"image": (image, "uploads/blog_categories")} if image is not None else {}
         )
-        async with store_blog_images(data, uploads) as payload:
+        async with store_blog_images(
+            data, uploads, dimension_fields=("image",)
+        ) as payload:
             category = await self.repo.update_blog_category(category_id, payload)
         if previous:
             current = {"image": payload.get("image", previous["image"])}

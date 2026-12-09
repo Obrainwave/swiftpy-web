@@ -11,7 +11,7 @@ import {
 } from "react";
 import { UploadCloud, X } from "lucide-react";
 
-const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_SIZE_BYTES = 2 * 1024 * 1024;
 
 interface ImageDropzoneProps {
@@ -43,7 +43,7 @@ export default function ImageDropzone({
   const accept = (candidate: File | undefined) => {
     if (!candidate) return;
     if (!ACCEPTED_TYPES.includes(candidate.type)) {
-      setLocalError("Only JPG, PNG, or WebP images are allowed.");
+      setLocalError("Only JPG, PNG, WebP, or GIF images are allowed.");
       return;
     }
     if (candidate.size > MAX_SIZE_BYTES) {
@@ -112,7 +112,7 @@ export default function ImageDropzone({
               : "Drag & drop an image, or click to browse"}
           </p>
           <p className="mt-0.5 text-xs text-foreground-muted">
-            JPG, PNG, or WebP up to 2 MB.
+            JPG, PNG, WebP, or GIF up to 2 MB · Converted to WebP.
           </p>
           {file && (
             <p className="mt-1 truncate text-xs text-foreground-muted">

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from pathlib import PurePosixPath
 from typing import Any
 
 from swiftpy import NotFoundError
@@ -10,6 +9,10 @@ from swiftpy.filesystem import Storage, UploadedFile
 
 from app.models.doc_group import DocGroup
 from app.repositories.admin.doc_group_repository import DocGroupRepository
+from app.services.admin.image_uploads import (
+    delete_replaced_images,
+    store_processed_images,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -21,23 +24,6 @@ def _normalize_icon(value: str | None) -> str | None:
         return None
     cleaned = value.strip()
     return cleaned or None
-
-
-def _is_owned_group_upload(path: str | None) -> bool:
-    if not path or "\\" in path or not path.startswith(f"{_DOC_GROUP_UPLOAD_DIR}/"):
-        return False
-    posix = PurePosixPath(path)
-    return str(posix) == path and ".." not in posix.parts
-
-
-async def _delete_group_upload(path: str | None) -> None:
-    if not _is_owned_group_upload(path):
-        return
-    assert path is not None
-    try:
-        await Storage.disk("public").delete(path)
-    except Exception:
-        logger.warning("Could not delete doc group image %s", path, exc_info=True)
 
 
 class DocGroupService:
@@ -58,31 +44,22 @@ class DocGroupService:
         self, payload: dict[str, Any], image: UploadedFile | None = None
     ) -> DocGroup:
         """Create a new doc group."""
-        
-        if payload.get("icon"):
-            payload["icon"] = _normalize_icon(payload["icon"])
+        data = dict(payload)
+        if data.get("icon"):
+            data["icon"] = _normalize_icon(data["icon"])
+        data["created_by"] = auth().user().id
 
-        stored_path: str | None = None
-        if image is not None:
-            await image.validate(
-                {
-                    "max_size": "2MB",
-                    "extensions": ["jpg", "jpeg", "png", "webp"],
-                    "magic_bytes": True,
-                }
-            )
-            stored_path = await image.store(_DOC_GROUP_UPLOAD_DIR, disk="public")
-            payload["image"] = stored_path
-        elif not stored_path:
-            payload["image"] = None
-
-        payload["created_by"] = auth().user().id
-
-        try:
-            return await self.repo.create_doc_group(payload)
-        except Exception:
-            await _delete_group_upload(stored_path)
-            raise
+        uploads = {"image": (image, _DOC_GROUP_UPLOAD_DIR)} if image is not None else {}
+        async with store_processed_images(
+            data,
+            uploads,
+            dimension_fields=("image",),
+            delete_on_failure_logger=logger,
+            storage_cls=Storage,
+        ) as clean_payload:
+            if "image" not in clean_payload:
+                clean_payload["image"] = None
+            return await self.repo.create_doc_group(clean_payload)
 
     async def update_doc_group(
         self,
@@ -94,31 +71,35 @@ class DocGroupService:
         existing = await self.repo.get_doc_group(group_id)
         if not existing:
             raise NotFoundError("Documentation group not found")
-        
-        if "icon" in payload and payload["icon"]:
-            payload["icon"] = _normalize_icon(payload["icon"])
 
-        stored_path: str | None = None
+        data = dict(payload)
+        if "icon" in data and data["icon"]:
+            data["icon"] = _normalize_icon(data["icon"])
+
         previous_image = existing.image
-        if image is not None:
-            await image.validate(
-                {
-                    "max_size": "2MB",
-                    "extensions": ["jpg", "jpeg", "png", "webp"],
-                    "magic_bytes": True,
-                }
-            )
-            stored_path = await image.store(_DOC_GROUP_UPLOAD_DIR, disk="public")
-            payload["image"] = stored_path
+        uploads = {"image": (image, _DOC_GROUP_UPLOAD_DIR)} if image is not None else {}
+        async with store_processed_images(
+            data,
+            uploads,
+            dimension_fields=("image",),
+            delete_on_failure_logger=logger,
+            storage_cls=Storage,
+        ) as clean_payload:
+            updated = await self.repo.update_doc_group(group_id, clean_payload)
 
-        try:
-            updated = await self.repo.update_doc_group(group_id, payload)
-        except Exception:
-            await _delete_group_upload(stored_path)
-            raise
-
-        if stored_path and previous_image and previous_image != stored_path:
-            await _delete_group_upload(previous_image)
+        if image is not None and previous_image:
+            try:
+                await delete_replaced_images(
+                    {"image": previous_image},
+                    {"image": clean_payload.get("image")},
+                    _DOC_GROUP_UPLOAD_DIR,
+                    error_logger=logger,
+                    storage_cls=Storage,
+                )
+            except Exception:
+                logger.warning(
+                    "Could not delete doc group image %s", previous_image, exc_info=True
+                )
 
         return updated
 

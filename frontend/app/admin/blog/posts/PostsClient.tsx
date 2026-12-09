@@ -6,6 +6,11 @@ import Link from "next/link";
 import RichTextEditor from "@/app/components/editor/RichTextEditor";
 import { useAutoSlug } from "@/app/admin/docs/hooks/useAutoSlug";
 import { parseApiError } from "@/app/api/error";
+import { ImageDimensionsFields } from "@/app/components/form/ImageDimensionsFields";
+import { SearchableGroupedSelect } from "@/app/components/form/SearchableGroupedSelect";
+import { PaginationBar } from "@/app/components/utils/PaginationBar";
+import { buildBlogCategorySelectOptions } from "@/lib/blog/category-options";
+import { validateImageDimensions } from "@/lib/form/image-dimensions";
 import { resolvePublicStorageUrl } from "@/lib/docs/group-icons";
 import {
   BlogPageHeader,
@@ -17,7 +22,12 @@ import {
   FormActions,
   inputClassName,
 } from "../components/BlogUi";
-import { useBlogAuthors, useBlogCategories, useBlogPosts } from "../hooks/useBlog";
+import {
+  useBlogAuthors,
+  useBlogCategories,
+  useBlogPosts,
+  usePaginatedBlogPosts,
+} from "../hooks/useBlog";
 import type {
   BlogPost,
   BlogPostPayload,
@@ -39,9 +49,6 @@ function formatDate(value: string): string {
 
 export default function PostsClient() {
   const {
-    posts,
-    isLoading,
-    error,
     createPost,
     updatePost,
     deletePost,
@@ -55,8 +62,24 @@ export default function PostsClient() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const {
+    posts: pagedPosts,
+    pagination,
+    isLoading,
+    isFetching,
+    error,
+  } = usePaginatedBlogPosts({
+    page,
+    perPage: 20,
+    search,
+    status: statusFilter,
+    categoryId: categoryFilter,
+  });
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<BlogPost | null>(null);
+  const [categoryId, setCategoryId] = useState("");
+  const [categoryError, setCategoryError] = useState("");
   const [content, setContent] = useState("");
   const [contentError, setContentError] = useState("");
   const [thumbnailError, setThumbnailError] = useState("");
@@ -64,6 +87,14 @@ export default function PostsClient() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [thumbnailWidth, setThumbnailWidth] = useState("");
+  const [thumbnailHeight, setThumbnailHeight] = useState("");
+  const [thumbnailWidthError, setThumbnailWidthError] = useState("");
+  const [thumbnailHeightError, setThumbnailHeightError] = useState("");
+  const [imageWidth, setImageWidth] = useState("");
+  const [imageHeight, setImageHeight] = useState("");
+  const [imageWidthError, setImageWidthError] = useState("");
+  const [imageHeightError, setImageHeightError] = useState("");
   const titleSlug = useAutoSlug();
 
   useEffect(() => {
@@ -78,23 +109,30 @@ export default function PostsClient() {
     };
   }, [imagePreview]);
 
-  const filteredPosts = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return posts.filter((post) => {
-      const matchesTerm = `${post.title} ${post.slug} ${post.excerpt} ${post.tags ?? ""}`
-        .toLowerCase()
-        .includes(term);
-      const matchesStatus =
-        statusFilter === "all" || post.status === statusFilter;
-      const matchesCategory =
-        categoryFilter === "all" ||
-        post.blog_category_id === Number(categoryFilter);
-      return matchesTerm && matchesStatus && matchesCategory;
-    });
-  }, [categoryFilter, posts, search, statusFilter]);
+  const visiblePosts = pagedPosts;
+
+  const groupedCategoryOptions = useMemo(
+    () =>
+      buildBlogCategorySelectOptions(categories, {
+        valueBy: "id",
+        maxLevels: 3,
+      }),
+    [categories]
+  );
+
+  const effectiveCategoryId =
+    categoryId || (!editing && categories[0] ? String(categories[0].id) : "");
 
   const openForm = (post?: BlogPost) => {
     setEditing(post ?? null);
+    setCategoryId(
+      post?.blog_category_id
+        ? String(post.blog_category_id)
+        : categories[0]
+          ? String(categories[0].id)
+          : ""
+    );
+    setCategoryError("");
     setContent(post?.content ?? "");
     setContentError("");
     setThumbnailError("");
@@ -102,6 +140,14 @@ export default function PostsClient() {
     setImageFile(null);
     setThumbnailPreview(null);
     setImagePreview(null);
+    setThumbnailWidth("");
+    setThumbnailHeight("");
+    setThumbnailWidthError("");
+    setThumbnailHeightError("");
+    setImageWidth("");
+    setImageHeight("");
+    setImageWidthError("");
+    setImageHeightError("");
     titleSlug.reset(post?.title ?? "", post?.slug ?? "");
     createPost.reset();
     updatePost.reset();
@@ -123,6 +169,11 @@ export default function PostsClient() {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
+    const selectedCategoryId = Number(values.get("blog_category_id"));
+    if (!selectedCategoryId) {
+      setCategoryError("Select a category.");
+      return;
+    }
     if (!content.trim()) {
       setContentError("Post content is required.");
       return;
@@ -131,13 +182,35 @@ export default function PostsClient() {
       setThumbnailError("Choose a thumbnail image for the new post.");
       return;
     }
+    const thumbnailDimensions = validateImageDimensions(
+      thumbnailWidth,
+      thumbnailHeight,
+      { width: "Thumbnail width", height: "Thumbnail height" }
+    );
+    const featureDimensions = validateImageDimensions(imageWidth, imageHeight, {
+      width: "Feature image width",
+      height: "Feature image height",
+    });
+    if (thumbnailDimensions.hasError || featureDimensions.hasError) {
+      setThumbnailWidthError(thumbnailDimensions.widthError ?? "");
+      setThumbnailHeightError(thumbnailDimensions.heightError ?? "");
+      setImageWidthError(featureDimensions.widthError ?? "");
+      setImageHeightError(featureDimensions.heightError ?? "");
+      return;
+    }
+
+    setCategoryError("");
     setContentError("");
     setThumbnailError("");
+    setThumbnailWidthError("");
+    setThumbnailHeightError("");
+    setImageWidthError("");
+    setImageHeightError("");
 
     const payload: BlogPostPayload = {
       title: titleSlug.source.trim(),
       slug: titleSlug.slug.trim(),
-      blog_category_id: Number(values.get("blog_category_id")),
+      blog_category_id: selectedCategoryId,
       author_id: Number(values.get("author_id")) || null,
       excerpt: String(values.get("excerpt") ?? "").trim(),
       content,
@@ -151,6 +224,10 @@ export default function PostsClient() {
       image: editing?.image ?? null,
       thumbnailFile,
       imageFile,
+      thumbnailWidth: thumbnailDimensions.width,
+      thumbnailHeight: thumbnailDimensions.height,
+      imageWidth: featureDimensions.width,
+      imageHeight: featureDimensions.height,
       status: String(values.get("status") ?? "draft") as BlogPostStatus,
     };
 
@@ -218,14 +295,17 @@ export default function PostsClient() {
             <div>
               <h2 className="font-semibold text-foreground">All posts</h2>
               <p className="mt-0.5 text-xs text-foreground-muted">
-                {filteredPosts.length} shown · {posts.length} total
+                {visiblePosts.length} shown · {pagination.total} total
               </p>
             </div>
             <label className="relative block w-full sm:max-w-xs">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
               <input
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search posts..."
                 className={`${inputClassName} pl-9`}
                 aria-label="Search blog posts"
@@ -237,7 +317,10 @@ export default function PostsClient() {
               <span className="sr-only">Filter by status</span>
               <select
                 value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value)}
+                onChange={(event) => {
+                  setStatusFilter(event.target.value);
+                  setPage(1);
+                }}
                 className={inputClassName}
               >
                 <option value="all">All statuses</option>
@@ -248,21 +331,22 @@ export default function PostsClient() {
                 ))}
               </select>
             </label>
-            <label>
-              <span className="sr-only">Filter by category</span>
-              <select
-                value={categoryFilter}
-                onChange={(event) => setCategoryFilter(event.target.value)}
-                className={inputClassName}
-              >
-                <option value="all">All categories</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SearchableGroupedSelect
+              id="posts-category-filter"
+              ariaLabel="Filter by category"
+              options={groupedCategoryOptions}
+              emptyOption={{ value: "all", label: "All categories" }}
+              value={categoryFilter}
+              onChange={(nextValue) => {
+                setCategoryFilter(nextValue);
+                setPage(1);
+              }}
+              placeholder="All categories"
+              searchPlaceholder="Search category..."
+              emptyMessage="No matching categories."
+              triggerClassName={inputClassName}
+              className="min-w-44"
+            />
           </div>
         </div>
         <div className="overflow-x-auto">
@@ -284,7 +368,7 @@ export default function PostsClient() {
                     Loading posts...
                   </td>
                 </tr>
-              ) : filteredPosts.length === 0 ? (
+              ) : visiblePosts.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-12 text-center text-foreground-muted">
                     {search || statusFilter !== "all" || categoryFilter !== "all"
@@ -293,7 +377,7 @@ export default function PostsClient() {
                   </td>
                 </tr>
               ) : (
-                filteredPosts.map((post) => {
+                visiblePosts.map((post) => {
                   const category = categories.find(
                     (item) => item.id === post.blog_category_id
                   );
@@ -376,6 +460,16 @@ export default function PostsClient() {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          currentPage={pagination.current_page}
+          lastPage={pagination.last_page}
+          total={pagination.total}
+          from={pagination.from}
+          to={pagination.to}
+          onPageChange={setPage}
+          disabled={isFetching}
+          itemLabel="posts"
+        />
       </DocsPanel>
 
       {modalOpen && (
@@ -437,22 +531,29 @@ export default function PostsClient() {
                 </select>
                 <DocsFieldError message={fieldErrors.author_id} />
               </label>
-              <label className="block space-y-1.5 sm:col-span-2">
-                <span className="text-sm font-medium">Category</span>
-                <select
-                  name="blog_category_id"
-                  required
-                  defaultValue={editing?.blog_category_id ?? categories[0]?.id ?? ""}
-                  className={inputClassName}
-                >
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-                <DocsFieldError message={fieldErrors.blog_category_id} />
-              </label>
+              <SearchableGroupedSelect
+                id="post-category-select"
+                name="blog_category_id"
+                label="Category"
+                required
+                options={groupedCategoryOptions}
+                value={effectiveCategoryId}
+                onChange={(nextValue) => {
+                  setCategoryId(nextValue);
+                  if (nextValue) setCategoryError("");
+                }}
+                placeholder={
+                  categories.length > 0
+                    ? "Select category..."
+                    : "No categories available"
+                }
+                searchPlaceholder="Search category..."
+                emptyMessage="No matching categories."
+                triggerClassName={inputClassName}
+                error={categoryError || fieldErrors.blog_category_id}
+                disabled={categoriesLoading || categories.length === 0}
+                className="sm:col-span-2"
+              />
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium">Status</span>
                 <select
@@ -500,7 +601,7 @@ export default function PostsClient() {
                   <span className="text-sm font-medium">Thumbnail</span>
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
                     onChange={handleThumbnailChange}
                     required={!editing}
                     className="block w-full text-sm text-foreground-muted file:mr-3 file:rounded-lg file:border-0 file:bg-background-alt file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground"
@@ -514,10 +615,25 @@ export default function PostsClient() {
                   />
                 )}
                 <p className="text-xs text-foreground-muted">
-                  JPG, PNG, or WebP up to 2 MB. Required for new posts.
+                  JPG, PNG, WebP, or GIF up to 2 MB · Converted to WebP. Required for new posts.
                 </p>
                 <DocsFieldError
                   message={fieldErrors.thumbnail ?? thumbnailError}
+                />
+                <ImageDimensionsFields
+                  title="Thumbnail dimensions (optional)"
+                  width={thumbnailWidth}
+                  height={thumbnailHeight}
+                  onWidthChange={(val) => {
+                    setThumbnailWidth(val);
+                    if (thumbnailWidthError) setThumbnailWidthError("");
+                  }}
+                  onHeightChange={(val) => {
+                    setThumbnailHeight(val);
+                    if (thumbnailHeightError) setThumbnailHeightError("");
+                  }}
+                  widthError={thumbnailWidthError || fieldErrors.thumbnail_width}
+                  heightError={thumbnailHeightError || fieldErrors.thumbnail_height}
                 />
               </div>
               <div className="space-y-2">
@@ -525,7 +641,7 @@ export default function PostsClient() {
                   <span className="text-sm font-medium">Feature image (optional)</span>
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
                     onChange={handleImageChange}
                     className="block w-full text-sm text-foreground-muted file:mr-3 file:rounded-lg file:border-0 file:bg-background-alt file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground"
                   />
@@ -538,9 +654,24 @@ export default function PostsClient() {
                   />
                 )}
                 <p className="text-xs text-foreground-muted">
-                  JPG, PNG, or WebP up to 2 MB.
+                  JPG, PNG, WebP, or GIF up to 2 MB · Converted to WebP.
                 </p>
                 <DocsFieldError message={fieldErrors.image} />
+                <ImageDimensionsFields
+                  title="Feature image dimensions (optional)"
+                  width={imageWidth}
+                  height={imageHeight}
+                  onWidthChange={(val) => {
+                    setImageWidth(val);
+                    if (imageWidthError) setImageWidthError("");
+                  }}
+                  onHeightChange={(val) => {
+                    setImageHeight(val);
+                    if (imageHeightError) setImageHeightError("");
+                  }}
+                  widthError={imageWidthError || fieldErrors.image_width}
+                  heightError={imageHeightError || fieldErrors.image_height}
+                />
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

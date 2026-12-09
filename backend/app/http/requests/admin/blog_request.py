@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from swiftpy.validation.form_request import FormRequest
 
+from app.services.admin.image_uploads import image_dimension_rules
+
 
 def _without_multipart_uploads(
     form: FormRequest, rules: dict[str, str], *fields: str
@@ -26,6 +28,7 @@ class BlogCategoryCreateRequest(FormRequest):
             "sort_order": "int|min:0",
             "image": "nullable|str|max:255",
             "is_active": "bool",
+            **image_dimension_rules("image"),
         }, "image")
 
 
@@ -41,6 +44,7 @@ class BlogCategoryUpdateRequest(FormRequest):
             "sort_order": "int|min:0",
             "image": "nullable|str|max:255",
             "is_active": "bool",
+            **image_dimension_rules("image"),
         }, "image")
 
 
@@ -63,6 +67,7 @@ class BlogPostCreateRequest(FormRequest):
             "thumbnail": "required|str|max:255",
             "image": "nullable|str|max:255",
             "status": "str|in:draft,published,archived",
+            **image_dimension_rules("thumbnail", "image"),
         }, "thumbnail", "image")
 
 
@@ -85,6 +90,7 @@ class BlogPostUpdateRequest(FormRequest):
             "thumbnail": "str|min:1|max:255",
             "image": "nullable|str|max:255",
             "status": "str|in:draft,published,archived",
+            **image_dimension_rules("thumbnail", "image"),
         }, "thumbnail", "image")
 
 

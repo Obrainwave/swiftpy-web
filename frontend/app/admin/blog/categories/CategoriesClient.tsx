@@ -14,9 +14,14 @@ import {
 } from "../components/BlogUi";
 import { parseApiError } from "@/app/api/error";
 import { useAutoSlug } from "@/app/admin/docs/hooks/useAutoSlug";
+import { ImageDimensionsFields } from "@/app/components/form/ImageDimensionsFields";
+import { SearchableGroupedSelect } from "@/app/components/form/SearchableGroupedSelect";
+import { PaginationBar } from "@/app/components/utils/PaginationBar";
+import { buildBlogCategorySelectOptions } from "@/lib/blog/category-options";
+import { validateImageDimensions } from "@/lib/form/image-dimensions";
 import { resolvePublicStorageUrl } from "@/lib/docs/group-icons";
 import type { BlogCategory, BlogCategoryPayload } from "../types/blog.type";
-import { useBlogCategories } from "../hooks/useBlog";
+import { useBlogCategories, usePaginatedBlogCategories } from "../hooks/useBlog";
 
 function getDescendantIds(categories: BlogCategory[], rootId: number): Set<number> {
   const descendants = new Set<number>([rootId]);
@@ -40,18 +45,31 @@ function getDescendantIds(categories: BlogCategory[], rootId: number): Set<numbe
 export default function CategoriesClient() {
   const {
     categories,
-    isLoading,
-    error,
+    error: allCategoriesError,
     createCategory,
     updateCategory,
     deleteCategory,
   } = useBlogCategories();
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const {
+    categories: pagedCategories,
+    pagination,
+    isLoading,
+    isFetching,
+    error: pagedError,
+  } = usePaginatedBlogCategories({ page, perPage: 20, search });
+  const error = pagedError ?? allCategoriesError;
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<BlogCategory | null>(null);
+  const [parentId, setParentId] = useState("");
   const [description, setDescription] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [imageWidth, setImageWidth] = useState("");
+  const [imageHeight, setImageHeight] = useState("");
+  const [widthError, setWidthError] = useState("");
+  const [heightError, setHeightError] = useState("");
   const nameSlug = useAutoSlug();
 
   useEffect(() => {
@@ -60,20 +78,18 @@ export default function CategoriesClient() {
     };
   }, [previewUrl]);
 
-  const filteredCategories = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return categories.filter((category) =>
-      `${category.name} ${category.slug} ${category.description ?? ""}`
-        .toLowerCase()
-        .includes(term)
-    );
-  }, [categories, search]);
+  const visibleCategories = pagedCategories;
 
   const openForm = (category?: BlogCategory) => {
     setEditing(category ?? null);
+    setParentId(category?.parent_id ? String(category.parent_id) : "");
     setDescription(category?.description ?? "");
     setImageFile(null);
     setPreviewUrl(null);
+    setImageWidth("");
+    setImageHeight("");
+    setWidthError("");
+    setHeightError("");
     nameSlug.reset(category?.name ?? "", category?.slug ?? "");
     createCategory.reset();
     updateCategory.reset();
@@ -90,6 +106,15 @@ export default function CategoriesClient() {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const parentValue = String(values.get("parent_id") ?? "");
+    const dimensions = validateImageDimensions(imageWidth, imageHeight);
+    if (dimensions.hasError) {
+      setWidthError(dimensions.widthError ?? "");
+      setHeightError(dimensions.heightError ?? "");
+      return;
+    }
+    setWidthError("");
+    setHeightError("");
+
     const payload: BlogCategoryPayload = {
       name: nameSlug.source.trim(),
       slug: nameSlug.slug.trim(),
@@ -98,6 +123,8 @@ export default function CategoriesClient() {
       sort_order: Number(values.get("sort_order") ?? 0),
       is_active: values.get("is_active") === "on",
       imageFile,
+      width: dimensions.width,
+      height: dimensions.height,
     };
 
     if (editing) {
@@ -120,12 +147,18 @@ export default function CategoriesClient() {
   const fieldErrors = mutationError
     ? parseApiError(mutationError, "Unable to save the category.").fieldErrors
     : {};
-  const excludedParents = editing
-    ? getDescendantIds(categories, editing.id)
-    : new Set<number>();
-  const parentOptions = categories.filter(
-    (category) => !excludedParents.has(category.id)
-  );
+  const parentGroupedOptions = useMemo(() => {
+    const excludedParents = editing
+      ? getDescendantIds(categories, editing.id)
+      : new Set<number>();
+    const parentOptions = categories.filter(
+      (category) => !excludedParents.has(category.id)
+    );
+    return buildBlogCategorySelectOptions(parentOptions, {
+      valueBy: "id",
+      maxLevels: 3,
+    });
+  }, [categories, editing]);
   const currentImage = previewUrl ?? resolvePublicStorageUrl(editing?.image);
 
   return (
@@ -160,14 +193,17 @@ export default function CategoriesClient() {
           <div>
             <h2 className="font-semibold text-foreground">All categories</h2>
             <p className="mt-0.5 text-xs text-foreground-muted">
-              {filteredCategories.length} shown · {categories.length} total
+              {visibleCategories.length} shown · {pagination.total} total
             </p>
           </div>
           <label className="relative block w-full sm:max-w-xs">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
             <input
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
               placeholder="Search categories..."
               className={`${inputClassName} pl-9`}
               aria-label="Search blog categories"
@@ -192,17 +228,18 @@ export default function CategoriesClient() {
                     Loading categories...
                   </td>
                 </tr>
-              ) : filteredCategories.length === 0 ? (
+              ) : visibleCategories.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-5 py-12 text-center text-foreground-muted">
                     {search ? "No categories match your search." : "No categories yet."}
                   </td>
                 </tr>
               ) : (
-                filteredCategories.map((category) => {
-                  const parent = categories.find(
-                    (candidate) => candidate.id === category.parent_id
-                  );
+                visibleCategories.map((category) => {
+                  const parentName =
+                    category.parent?.name ??
+                    categories.find((candidate) => candidate.id === category.parent_id)
+                      ?.name;
                   const imageUrl = resolvePublicStorageUrl(category.image);
                   return (
                     <tr key={category.id} className="transition hover:bg-background-alt/60">
@@ -230,7 +267,7 @@ export default function CategoriesClient() {
                         </div>
                       </td>
                       <td className="px-5 py-4 text-foreground-muted">
-                        {parent?.name ?? "—"}
+                        {parentName ?? "—"}
                       </td>
                       <td className="px-5 py-4 text-foreground-muted">
                         {category.sort_order}
@@ -274,6 +311,16 @@ export default function CategoriesClient() {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          currentPage={pagination.current_page}
+          lastPage={pagination.last_page}
+          total={pagination.total}
+          from={pagination.from}
+          to={pagination.to}
+          onPageChange={setPage}
+          disabled={isFetching}
+          itemLabel="categories"
+        />
       </DocsPanel>
 
       {modalOpen && (
@@ -314,18 +361,20 @@ export default function CategoriesClient() {
               />
               <DocsFieldError message={fieldErrors.slug} />
             </label>
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium">Parent category</span>
-              <select name="parent_id" defaultValue={editing?.parent_id ?? ""} className={inputClassName}>
-                <option value="">None</option>
-                {parentOptions.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-              <DocsFieldError message={fieldErrors.parent_id} />
-            </label>
+            <SearchableGroupedSelect
+              id="category-parent-select"
+              name="parent_id"
+              label="Parent category"
+              options={parentGroupedOptions}
+              emptyOption={{ value: "", label: "None" }}
+              value={parentId}
+              onChange={setParentId}
+              placeholder="None"
+              searchPlaceholder="Search parent category..."
+              emptyMessage="No matching categories."
+              triggerClassName={inputClassName}
+              error={fieldErrors.parent_id}
+            />
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">Description</span>
               <textarea
@@ -350,12 +399,12 @@ export default function CategoriesClient() {
                 <div className="space-y-2">
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
                     onChange={handleImageChange}
                     className="block w-full text-sm text-foreground-muted file:mr-3 file:rounded-lg file:border-0 file:bg-background-alt file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground"
                   />
                   <p className="text-xs text-foreground-muted">
-                    JPG, PNG, or WebP up to 2 MB.
+                    JPG, PNG, WebP, or GIF up to 2 MB · Converted to WebP.
                   </p>
                   {imageFile && (
                     <button
@@ -373,6 +422,20 @@ export default function CategoriesClient() {
                 </div>
               </div>
               <DocsFieldError message={fieldErrors.image} />
+              <ImageDimensionsFields
+                width={imageWidth}
+                height={imageHeight}
+                onWidthChange={(val) => {
+                  setImageWidth(val);
+                  if (widthError) setWidthError("");
+                }}
+                onHeightChange={(val) => {
+                  setImageHeight(val);
+                  if (heightError) setHeightError("");
+                }}
+                widthError={widthError || fieldErrors.width || fieldErrors.image_width}
+                heightError={heightError || fieldErrors.height || fieldErrors.image_height}
+              />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-1.5">

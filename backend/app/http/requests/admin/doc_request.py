@@ -6,6 +6,8 @@ from typing import Any
 from swiftpy.validation.form_request import FormRequest
 from swiftpy.validation.rules.unique import UniqueRule
 
+from app.services.admin.image_uploads import image_dimension_rules
+
 
 def _without_multipart_uploads(
     form: FormRequest, rules: dict[str, Any], *fields: str
@@ -104,6 +106,7 @@ class DocGroupCreateRequest(FormRequest):
                 "image": "nullable|str|max:255",
                 "example_link": "nullable|url",
                 "is_active": "nullable|bool",
+                **image_dimension_rules("image"),
             },
             "image",
         )
@@ -144,6 +147,7 @@ class DocGroupUpdateRequest(FormRequest):
                 "image": "nullable|str|max:255",
                 "example_link": "nullable|url",
                 "is_active": "nullable|bool",
+                **image_dimension_rules("image"),
             },
             "image",
         )

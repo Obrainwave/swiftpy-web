@@ -1,4 +1,5 @@
 import apiClient from "../../../api/interceptor";
+import { appendOptionalImageDimensions } from "@/lib/form/image-dimensions";
 import type {
   ApiResponse,
   ApiReference,
@@ -50,8 +51,10 @@ export const updateDocVersionApi = ({
 export const deleteDocVersionApi = (id: number) =>
   deleteData(`/admin/docs/versions/${id}/delete`);
 
-function buildDocGroupBody(payload: DocGroupPayload): FormData | Omit<DocGroupPayload, "imageFile"> {
-  const { imageFile, ...fields } = payload;
+function buildDocGroupBody(
+  payload: DocGroupPayload
+): FormData | Omit<DocGroupPayload, "imageFile" | "width" | "height"> {
+  const { imageFile, width, height, ...fields } = payload;
   if (!imageFile) {
     return fields;
   }
@@ -68,6 +71,7 @@ function buildDocGroupBody(payload: DocGroupPayload): FormData | Omit<DocGroupPa
   formData.append("icon", fields.icon ?? "");
   if (fields.example_link) formData.append("example_link", fields.example_link);
   formData.append("image", imageFile);
+  appendOptionalImageDimensions(formData, { width, height });
   return formData;
 }
 
@@ -152,10 +156,15 @@ export const deleteCodeExampleApi = (id: number) =>
   deleteData(`/admin/docs/code-examples/${id}/delete`);
 
 export async function uploadDocMediaApi(
-  file: File
+  file: File,
+  options?: { width?: number | null; height?: number | null }
 ): Promise<{ path: string; url: string }> {
   const formData = new FormData();
   formData.append("image", file);
+  appendOptionalImageDimensions(formData, {
+    width: options?.width,
+    height: options?.height,
+  });
   const { data } = await apiClient.post<
     ApiResponse<{ path: string; url: string }>
   >("/admin/docs/media/upload", formData, {

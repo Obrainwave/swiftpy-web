@@ -1,4 +1,5 @@
 import apiClient from "@/app/api/interceptor";
+import { appendOptionalImageDimensions } from "@/lib/form/image-dimensions";
 import type {
   Author,
   AuthorCreatePayload,
@@ -29,7 +30,7 @@ const TEXT_FIELDS = [
 function buildAuthorBody(
   payload: AuthorPayload & Partial<AuthorCreatePayload>
 ): FormData | Record<string, unknown> {
-  const { displayPictureFile, ...fields } = payload;
+  const { displayPictureFile, width, height, ...fields } = payload;
   if (!displayPictureFile) return fields;
 
   const body = new FormData();
@@ -38,6 +39,7 @@ function buildAuthorBody(
     if (value) body.append(key, value);
   }
   body.append("display_picture", displayPictureFile);
+  appendOptionalImageDimensions(body, { width, height });
   return body;
 }
 

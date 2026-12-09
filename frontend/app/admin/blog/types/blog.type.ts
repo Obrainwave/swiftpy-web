@@ -23,6 +23,8 @@ export interface BlogCategoryPayload {
   sort_order: number;
   is_active: boolean;
   imageFile: File | null;
+  width?: number | null;
+  height?: number | null;
 }
 
 export interface BlogPost {
@@ -89,6 +91,10 @@ export interface BlogPostPayload {
   image: string | null;
   thumbnailFile: File | null;
   imageFile: File | null;
+  thumbnailWidth?: number | null;
+  thumbnailHeight?: number | null;
+  imageWidth?: number | null;
+  imageHeight?: number | null;
   status: BlogPostStatus;
 }
 

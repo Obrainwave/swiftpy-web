@@ -1,7 +1,11 @@
+import type { PaginatedResponse } from "@/lib/api/pagination";
+
 export interface BlogCategory {
   id: number;
   name: string;
   slug: string;
+  parent_id?: number | null;
+  sort_order?: number;
   image: string | null;
 }
 
@@ -25,6 +29,5 @@ export interface BlogApiResponse<T> {
   data: T;
 }
 
-export interface PaginatedPosts {
-  data: PublicPostDto[];
-}
+export type PaginatedPosts = PaginatedResponse<PublicPostDto>;
+export type PaginatedBlogCategories = PaginatedResponse<BlogCategory>;

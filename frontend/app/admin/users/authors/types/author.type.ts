@@ -35,6 +35,8 @@ export interface AuthorPayload {
   specialty: string;
   bio: string;
   displayPictureFile: File | null;
+  width?: number | null;
+  height?: number | null;
   github_url: string | null;
   linkedin_url: string | null;
   twitter_url: string | null;

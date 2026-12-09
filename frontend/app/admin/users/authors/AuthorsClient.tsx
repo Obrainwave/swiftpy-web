@@ -12,6 +12,8 @@ import {
   inputClassName,
 } from "@/app/admin/blog/components/BlogUi";
 import { parseApiError } from "@/app/api/error";
+import { ImageDimensionsFields } from "@/app/components/form/ImageDimensionsFields";
+import { validateImageDimensions } from "@/lib/form/image-dimensions";
 import { resolvePublicStorageUrl } from "@/lib/docs/group-icons";
 import { useAuthors } from "./hooks/useAuthors";
 import ImageDropzone from "./components/ImageDropzone";
@@ -38,6 +40,10 @@ export default function AuthorsClient() {
   const [editing, setEditing] = useState<Author | null>(null);
   const [created, setCreated] = useState<CreatedAuthor | null>(null);
   const [pictureFile, setPictureFile] = useState<File | null>(null);
+  const [pictureWidth, setPictureWidth] = useState("");
+  const [pictureHeight, setPictureHeight] = useState("");
+  const [widthError, setWidthError] = useState("");
+  const [heightError, setHeightError] = useState("");
 
   const filteredAuthors = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -51,6 +57,10 @@ export default function AuthorsClient() {
   const openForm = (author?: Author) => {
     setEditing(author ?? null);
     setPictureFile(null);
+    setPictureWidth("");
+    setPictureHeight("");
+    setWidthError("");
+    setHeightError("");
     createAuthor.reset();
     updateAuthor.reset();
     setModalOpen(true);
@@ -64,6 +74,15 @@ export default function AuthorsClient() {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const dimensions = validateImageDimensions(pictureWidth, pictureHeight);
+    if (dimensions.hasError) {
+      setWidthError(dimensions.widthError ?? "");
+      setHeightError(dimensions.heightError ?? "");
+      return;
+    }
+    setWidthError("");
+    setHeightError("");
+
     const values = new FormData(event.currentTarget);
     const text = (key: string) => String(values.get(key) ?? "").trim();
     const optional = (key: string) => text(key) || null;
@@ -74,6 +93,8 @@ export default function AuthorsClient() {
       specialty: text("specialty"),
       bio: text("bio"),
       displayPictureFile: pictureFile,
+      width: dimensions.width,
+      height: dimensions.height,
       github_url: optional("github_url"),
       linkedin_url: optional("linkedin_url"),
       twitter_url: optional("twitter_url"),
@@ -387,13 +408,27 @@ export default function AuthorsClient() {
               />
               <DocsFieldError message={fieldErrors.bio} />
             </label>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <span className="text-sm font-medium">Display picture</span>
               <ImageDropzone
                 file={pictureFile}
                 onFileChange={setPictureFile}
                 currentImageUrl={resolvePublicStorageUrl(editing?.display_picture)}
                 error={fieldErrors.display_picture}
+              />
+              <ImageDimensionsFields
+                width={pictureWidth}
+                height={pictureHeight}
+                onWidthChange={(val) => {
+                  setPictureWidth(val);
+                  if (widthError) setWidthError("");
+                }}
+                onHeightChange={(val) => {
+                  setPictureHeight(val);
+                  if (heightError) setHeightError("");
+                }}
+                widthError={widthError || fieldErrors.width || fieldErrors.display_picture_width}
+                heightError={heightError || fieldErrors.height || fieldErrors.display_picture_height}
               />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

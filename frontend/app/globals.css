@@ -215,3 +215,160 @@ body {
 .rich-text-editor .selectedCell {
   background: color-mix(in srgb, var(--primary) 10%, transparent);
 }
+
+/* ==========================================================================
+   Callouts (shared across Tiptap editor and published surfaces)
+   ========================================================================== */
+.swiftpy-callout {
+  --callout-accent: #0284c7;
+  --callout-border: rgba(2, 132, 199, 0.28);
+  --callout-bg: rgba(2, 132, 199, 0.05);
+  --callout-title: #0369a1;
+
+  margin: 1.25rem 0;
+  border: 1px solid var(--callout-border);
+  border-left: 3.5px solid var(--callout-accent);
+  border-radius: 0.75rem;
+  background: var(--callout-bg);
+  padding: 0.9rem 1.05rem;
+  color: var(--foreground);
+}
+
+.dark .swiftpy-callout {
+  --callout-accent: #38bdf8;
+  --callout-border: rgba(56, 189, 248, 0.28);
+  --callout-bg: rgba(56, 189, 248, 0.08);
+  --callout-title: #7dd3fc;
+}
+
+.swiftpy-callout-warning {
+  --callout-accent: #d97706;
+  --callout-border: rgba(217, 119, 6, 0.3);
+  --callout-bg: rgba(217, 119, 6, 0.06);
+  --callout-title: #b45309;
+}
+
+.dark .swiftpy-callout-warning {
+  --callout-accent: #fbbf24;
+  --callout-border: rgba(251, 191, 36, 0.28);
+  --callout-bg: rgba(251, 191, 36, 0.09);
+  --callout-title: #fcd34d;
+}
+
+.swiftpy-callout-success {
+  --callout-accent: #16a34a;
+  --callout-border: rgba(22, 163, 74, 0.28);
+  --callout-bg: rgba(22, 163, 74, 0.06);
+  --callout-title: #15803d;
+}
+
+.dark .swiftpy-callout-success {
+  --callout-accent: #4ade80;
+  --callout-border: rgba(74, 222, 128, 0.28);
+  --callout-bg: rgba(74, 222, 128, 0.09);
+  --callout-title: #86efac;
+}
+
+.swiftpy-callout-tip {
+  --callout-accent: #7c3aed;
+  --callout-border: rgba(124, 58, 237, 0.28);
+  --callout-bg: rgba(124, 58, 237, 0.06);
+  --callout-title: #6d28d9;
+}
+
+.dark .swiftpy-callout-tip {
+  --callout-accent: #a78bfa;
+  --callout-border: rgba(167, 139, 250, 0.28);
+  --callout-bg: rgba(167, 139, 250, 0.09);
+  --callout-title: #c4b5fd;
+}
+
+.swiftpy-callout-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  color: var(--callout-title);
+}
+
+.swiftpy-callout-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  color: var(--callout-accent);
+}
+
+.swiftpy-callout-icon:empty {
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.swiftpy-callout-icon[data-callout-icon="info"]:empty {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
+}
+
+.swiftpy-callout-icon[data-callout-icon="warning"]:empty {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+}
+
+.swiftpy-callout-icon[data-callout-icon="success"]:empty {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E");
+}
+
+.swiftpy-callout-icon[data-callout-icon="tip"]:empty {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/%3E%3Cpath d='M9 18h6'/%3E%3Cpath d='M10 22h4'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/%3E%3Cpath d='M9 18h6'/%3E%3Cpath d='M10 22h4'/%3E%3C/svg%3E");
+}
+
+.swiftpy-callout-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.swiftpy-callout-body {
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  min-width: 0;
+}
+
+.swiftpy-callout-body > :first-child,
+.swiftpy-callout-body > .published-content:first-child > :first-child,
+.swiftpy-callout-body [data-node-view-content-react] > :first-child {
+  margin-top: 0;
+}
+
+.swiftpy-callout-body > :last-child,
+.swiftpy-callout-body > .published-content:last-child > :last-child,
+.swiftpy-callout-body [data-node-view-content-react] > :last-child {
+  margin-bottom: 0;
+}
+
+.swiftpy-callout-body > * + * {
+  margin-top: 0.65rem;
+}
+
+.swiftpy-callout-body p {
+  margin: 0.5rem 0;
+}
+
+.swiftpy-callout-body > p:first-child {
+  margin-top: 0;
+}
+
+.swiftpy-callout-body > p:last-child {
+  margin-bottom: 0;
+}

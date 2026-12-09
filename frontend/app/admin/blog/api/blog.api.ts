@@ -1,4 +1,10 @@
 import apiClient from "@/app/api/interceptor";
+import {
+  fetchAllPaginatedPages,
+  normalizePaginatedResponse,
+  type PaginatedResponse,
+} from "@/lib/api/pagination";
+import { appendOptionalImageDimensions } from "@/lib/form/image-dimensions";
 import type {
   BlogAuthorOption,
   BlogCategory,
@@ -26,8 +32,8 @@ async function deleteData(path: string): Promise<boolean> {
 
 function buildCategoryBody(
   payload: BlogCategoryPayload
-): FormData | Omit<BlogCategoryPayload, "imageFile"> {
-  const { imageFile, ...fields } = payload;
+): FormData | Omit<BlogCategoryPayload, "imageFile" | "width" | "height"> {
+  const { imageFile, width, height, ...fields } = payload;
   if (!imageFile) return fields;
 
   const body = new FormData();
@@ -40,6 +46,7 @@ function buildCategoryBody(
   }
   if (fields.description) body.append("description", fields.description);
   body.append("image", imageFile);
+  appendOptionalImageDimensions(body, { width, height });
   return body;
 }
 
@@ -68,8 +75,28 @@ export async function updateBlogCategoryApi({
   return data.data;
 }
 
+export async function getBlogCategoriesPageApi(
+  params: { page?: number; perPage?: number; search?: string } = {}
+): Promise<PaginatedResponse<BlogCategory>> {
+  const perPage = params.perPage ?? 20;
+  const search = params.search?.trim();
+  const { data } = await apiClient.get<
+    ApiResponse<PaginatedResponse<BlogCategory> | BlogCategory[]>
+  >("/admin/blog/categories", {
+    params: {
+      page: params.page ?? 1,
+      per_page: perPage,
+      ...(search ? { search } : {}),
+    },
+  });
+  return normalizePaginatedResponse(data.data, perPage);
+}
+
 export const getBlogCategoriesApi = () =>
-  getData<BlogCategory[]>("/admin/blog/categories");
+  fetchAllPaginatedPages(
+    (page) => getBlogCategoriesPageApi({ page, perPage: 100 }),
+    100
+  );
 export const getBlogAuthorsApi = () =>
   getData<BlogAuthorOption[]>("/admin/users/authors");
 export const deleteBlogCategoryApi = (id: number) =>
@@ -77,8 +104,26 @@ export const deleteBlogCategoryApi = (id: number) =>
 
 function buildPostBody(
   payload: BlogPostPayload
-): FormData | Omit<BlogPostPayload, "thumbnailFile" | "imageFile"> {
-  const { thumbnailFile, imageFile, ...fields } = payload;
+):
+  | FormData
+  | Omit<
+      BlogPostPayload,
+      | "thumbnailFile"
+      | "imageFile"
+      | "thumbnailWidth"
+      | "thumbnailHeight"
+      | "imageWidth"
+      | "imageHeight"
+    > {
+  const {
+    thumbnailFile,
+    imageFile,
+    thumbnailWidth,
+    thumbnailHeight,
+    imageWidth,
+    imageHeight,
+    ...fields
+  } = payload;
   if (!thumbnailFile && !imageFile) return fields;
 
   const body = new FormData();
@@ -94,8 +139,22 @@ function buildPostBody(
   if (fields.canonical_url) body.append("canonical_url", fields.canonical_url);
   if (fields.meta_title) body.append("meta_title", fields.meta_title);
   if (fields.meta_description) body.append("meta_description", fields.meta_description);
-  if (thumbnailFile) body.append("thumbnail", thumbnailFile);
-  if (imageFile) body.append("image", imageFile);
+  if (thumbnailFile) {
+    body.append("thumbnail", thumbnailFile);
+    appendOptionalImageDimensions(
+      body,
+      { width: thumbnailWidth, height: thumbnailHeight },
+      "thumbnail"
+    );
+  }
+  if (imageFile) {
+    body.append("image", imageFile);
+    appendOptionalImageDimensions(
+      body,
+      { width: imageWidth, height: imageHeight },
+      "image"
+    );
+  }
   return body;
 }
 
@@ -124,7 +183,40 @@ export async function updateBlogPostApi({
   return data.data;
 }
 
-export const getBlogPostsApi = () => getData<BlogPost[]>("/admin/blog/posts");
+export async function getBlogPostsPageApi(
+  params: {
+    page?: number;
+    perPage?: number;
+    search?: string;
+    status?: string;
+    categoryId?: string;
+  } = {}
+): Promise<PaginatedResponse<BlogPost>> {
+  const perPage = params.perPage ?? 20;
+  const search = params.search?.trim();
+  const { data } = await apiClient.get<
+    ApiResponse<PaginatedResponse<BlogPost> | BlogPost[]>
+  >("/admin/blog/posts", {
+    params: {
+      page: params.page ?? 1,
+      per_page: perPage,
+      ...(search ? { search } : {}),
+      ...(params.status && params.status !== "all"
+        ? { status: params.status }
+        : {}),
+      ...(params.categoryId && params.categoryId !== "all"
+        ? { blog_category_id: params.categoryId }
+        : {}),
+    },
+  });
+  return normalizePaginatedResponse(data.data, perPage);
+}
+
+export const getBlogPostsApi = () =>
+  fetchAllPaginatedPages(
+    (page) => getBlogPostsPageApi({ page, perPage: 100 }),
+    100
+  );
 export const getBlogPostApi = (id: number) =>
   getData<BlogPost>(`/admin/blog/posts/${id}`);
 export const getBlogPostViewsApi = (id: number) =>

@@ -1,7 +1,33 @@
+from collections.abc import Mapping
 from typing import Any
 import re
 
 from swiftpy import Response, json_response
+
+
+def parse_pagination_params(
+    query_params: Mapping[str, str],
+    *,
+    default_per_page: int = 20,
+    max_per_page: int = 100,
+) -> tuple[int, int]:
+    """Parse bounded 1-based ``page`` and ``per_page`` query parameters safely."""
+
+    def _positive_int(raw: str | None, fallback: int) -> int:
+        if raw is None:
+            return fallback
+        try:
+            parsed = int(str(raw).strip())
+        except ValueError:
+            return fallback
+        return parsed if parsed >= 1 else fallback
+
+    page = _positive_int(query_params.get("page"), 1)
+    per_page = min(
+        max_per_page,
+        _positive_int(query_params.get("per_page"), default_per_page),
+    )
+    return page, per_page
 
 
 def success(message: str | None = "Entity fetched successfully", data: Any = None) -> Response:

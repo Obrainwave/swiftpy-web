@@ -6,7 +6,8 @@
     "dev": "next dev -p 3333",
     "build": "next build",
     "start": "next start -p 3333",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --import ./tests/register-ts-loader.mjs --import ./tests/setup-dom.ts --test tests/callout.test.tsx tests/searchable-select.test.tsx tests/image-dimensions.test.tsx tests/pagination.test.tsx"
   },
   "dependencies": {
     "@codemirror/lang-cpp": "^6.0.3",
@@ -49,6 +50,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -56,6 +58,7 @@
     "@types/turndown": "^5.0.6",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "jsdom": "^29.1.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

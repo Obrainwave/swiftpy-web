@@ -55,6 +55,8 @@ export interface DocGroupPayload {
   example_link: string | null;
   is_active: boolean;
   imageFile?: File | null;
+  width?: number | null;
+  height?: number | null;
 }
 
 export interface DocContent {

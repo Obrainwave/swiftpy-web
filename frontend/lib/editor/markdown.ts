@@ -1,6 +1,13 @@
-import { marked } from "marked";
+import { Marked, type Lexer, type Tokens } from "marked";
 import TurndownService from "turndown";
 import { gfm } from "@joplin/turndown-plugin-gfm";
+import {
+  type CalloutType,
+  normalizeCalloutLabel,
+  normalizeCalloutType,
+  parseCalloutDirectiveAttributes,
+  serializeCalloutOpeningLine,
+} from "./callout";
 import { sanitizeHtml } from "./sanitize";
 
 const SEMANTIC_HTML_TAG_REGEX =
@@ -17,6 +24,7 @@ export function isLikelyMarkdown(text: string): boolean {
   if (!normalized) return false;
 
   return (
+    /^[ ]{0,3}:::callout(?=$|[ \t{])/m.test(normalized) ||
     /^#{1,6}\s+\S/m.test(normalized) ||
     /^(`{3,}|~{3,})[a-zA-Z0-9_+-]*\s*$/m.test(normalized) ||
     /^\s*(?:[-*+]|\d+\.)\s+\S/m.test(normalized) ||
@@ -28,6 +36,151 @@ export function isLikelyMarkdown(text: string): boolean {
     )
   );
 }
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+interface CalloutToken extends Tokens.Generic {
+  type: "callout";
+  raw: string;
+  calloutType: CalloutType;
+  calloutLabel: string;
+  tokens: Tokens.Generic[];
+}
+
+function findNextLineBounds(
+  src: string,
+  start: number,
+): { line: string; nextStart: number } {
+  let idx = start;
+  while (idx < src.length && src[idx] !== "\n" && src[idx] !== "\r") {
+    idx += 1;
+  }
+  const line = src.slice(start, idx);
+  let nextStart = idx;
+  if (src[nextStart] === "\r") nextStart += 1;
+  if (src[nextStart] === "\n") nextStart += 1;
+  return { line, nextStart };
+}
+
+function parseCalloutDirectiveBlock(
+  src: string,
+  lexer: Lexer,
+): CalloutToken | undefined {
+  const first = findNextLineBounds(src, 0);
+  const openMatch = first.line.match(/^[ ]{0,3}:::callout(?=$|[ \t{])(.*)$/);
+  if (!openMatch) {
+    return undefined;
+  }
+
+  const bodyLines: string[] = [];
+  let cursor = first.nextStart;
+  let activeFence: { char: "`" | "~"; length: number } | null = null;
+  let closedEnd = -1;
+
+  while (cursor < src.length) {
+    const current = findNextLineBounds(src, cursor);
+
+    if (!activeFence) {
+      if (/^[ ]{0,3}:::[ \t]*$/.test(current.line)) {
+        closedEnd = current.nextStart;
+        break;
+      }
+
+      const fenceOpen = current.line.match(/^[ ]{0,3}(`{3,}|~{3,})(.*)$/);
+      if (
+        fenceOpen &&
+        (fenceOpen[1][0] === "~" || !fenceOpen[2].includes("`"))
+      ) {
+        activeFence = {
+          char: fenceOpen[1][0] as "`" | "~",
+          length: fenceOpen[1].length,
+        };
+      }
+    } else {
+      const fenceClose = current.line.match(/^[ ]{0,3}(`{3,}|~{3,})[ \t]*$/);
+      if (
+        fenceClose &&
+        fenceClose[1][0] === activeFence.char &&
+        fenceClose[1].length >= activeFence.length
+      ) {
+        activeFence = null;
+      }
+    }
+
+    bodyLines.push(current.line);
+    cursor = current.nextStart;
+  }
+
+  if (closedEnd === -1) {
+    return undefined;
+  }
+
+  const { type: calloutType, label: calloutLabel } =
+    parseCalloutDirectiveAttributes(openMatch[1] ?? "");
+
+  const bodySource = bodyLines.join("\n");
+  const tokens = bodySource.trim()
+    ? lexer.blockTokens(bodySource, [])
+    : [];
+
+  return {
+    type: "callout",
+    raw: src.slice(0, closedEnd),
+    calloutType,
+    calloutLabel,
+    tokens,
+  };
+}
+
+function createMarkdownParser(): Marked {
+  const parser = new Marked();
+  parser.use({
+    gfm: true,
+    breaks: false,
+    extensions: [
+      {
+        name: "callout",
+        level: "block",
+        start(src: string) {
+          return src.match(/^[ ]{0,3}:::callout(?=$|[ \t{])/m)?.index;
+        },
+        tokenizer(src: string) {
+          return parseCalloutDirectiveBlock(src, this.lexer);
+        },
+        renderer(token) {
+          const callout = token as CalloutToken;
+          const safeType = normalizeCalloutType(callout.calloutType);
+          const safeLabel = normalizeCalloutLabel(callout.calloutLabel, safeType);
+          const escapedLabel = escapeHtml(safeLabel);
+          const innerHtml =
+            callout.tokens.length > 0
+              ? this.parser.parse(callout.tokens)
+              : "<p></p>";
+
+          return (
+            `<div class="swiftpy-callout swiftpy-callout-${safeType}" data-callout="" data-callout-type="${safeType}" data-callout-label="${escapedLabel}" role="note">` +
+            `<div class="swiftpy-callout-header" data-callout-header="">` +
+            `<span class="swiftpy-callout-icon" data-callout-icon="${safeType}" aria-hidden="true"></span>` +
+            `<span class="swiftpy-callout-label" data-callout-label-text="">${escapedLabel}</span>` +
+            `</div>` +
+            `<div class="swiftpy-callout-body" data-callout-body="">${innerHtml}</div>` +
+            `</div>\n`
+          );
+        },
+      },
+    ],
+  });
+  return parser;
+}
+
+const markdownParser = createMarkdownParser();
 
 /** Restore block Markdown syntax when legacy content was saved with escaped line prefixes or fences. */
 export function normalizeEscapedMarkdownBlocks(markdown: string): string {
@@ -131,7 +284,7 @@ export function markdownToHtml(markdown: string): string {
   if (!markdown.trim()) return "";
 
   const normalized = normalizeEscapedMarkdownBlocks(markdown);
-  const rendered = marked.parse(normalized, { gfm: true, breaks: false });
+  const rendered = markdownParser.parse(normalized);
   return typeof rendered === "string" ? sanitizeHtml(rendered) : "";
 }
 
@@ -179,6 +332,13 @@ export function decodeHtmlEntities(value: string): string {
     .replace(/&amp;/g, "&");
 }
 
+function getElementAttr(node: unknown, attrName: string): string | null {
+  if (!node || typeof node !== "object") return null;
+  const maybeEl = node as { getAttribute?: (name: string) => string | null };
+  if (typeof maybeEl.getAttribute !== "function") return null;
+  return maybeEl.getAttribute(attrName);
+}
+
 export function htmlToMarkdown(html: string): string {
   if (!html.trim()) return "";
 
@@ -189,7 +349,39 @@ export function htmlToMarkdown(html: string): string {
     emDelimiter: "*",
   });
 
+  const baseEscape = turndown.escape.bind(turndown);
+  turndown.escape = (text: string) =>
+    baseEscape(text).replace(
+      /^([ ]{0,3}):::(callout(?=$|[ \t{]))/gm,
+      "$1\\:::$2",
+    );
+
   turndown.use(gfm);
+  turndown.addRule("calloutHeader", {
+    filter: (node) =>
+      node.nodeName === "DIV" && getElementAttr(node, "data-callout-header") !== null,
+    replacement: () => "",
+  });
+
+  turndown.addRule("callout", {
+    filter: (node) =>
+      node.nodeName === "DIV" && getElementAttr(node, "data-callout") !== null,
+    replacement: (content, node) => {
+      const safeType = normalizeCalloutType(
+        getElementAttr(node, "data-callout-type"),
+      );
+      const safeLabel = normalizeCalloutLabel(
+        getElementAttr(node, "data-callout-label"),
+        safeType,
+      );
+      const opening = serializeCalloutOpeningLine(safeType, safeLabel);
+      const body = content.replace(/^\s*\n+|\n+\s*$/g, "").trimEnd();
+      return body
+        ? `\n\n${opening}\n${body}\n:::\n\n`
+        : `\n\n${opening}\n:::\n\n`;
+    },
+  });
+
   turndown.addRule("fencedCodeBlock", {
     filter: (node) => node.nodeName === "PRE",
     replacement: (_content, node) => {

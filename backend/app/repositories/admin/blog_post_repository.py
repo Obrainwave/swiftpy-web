@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from swiftpy import NotFoundError
+from swiftpy.database import Paginator
 
 from app.models.blog_post import BlogPost
 from app.models.blog_post_view import BlogPostView
@@ -32,6 +33,36 @@ class BlogPostRepository:
     async def get_blog_posts(self) -> list[BlogPost]:
         return await (
             self.model.with_("author", "category").order_by("sort_order").get()
+        )
+
+    async def paginate_blog_posts(
+        self,
+        *,
+        page: int = 1,
+        per_page: int = 20,
+        search: str | None = None,
+        status: str | None = None,
+        blog_category_id: int | None = None,
+    ) -> Paginator[BlogPost]:
+        query = self.model.with_("author", "category")
+        term = search.strip() if search else ""
+        if term:
+            query = query.where_group(
+                lambda group: (
+                    group.where_ilike("title", term, match="contains")
+                    .or_where_ilike("slug", term, match="contains")
+                    .or_where_ilike("excerpt", term, match="contains")
+                    .or_where_ilike("tags", term, match="contains")
+                )
+            )
+        clean_status = status.strip() if status else ""
+        if clean_status and clean_status != "all":
+            query = query.where("status", clean_status)
+        if blog_category_id is not None:
+            query = query.where("blog_category_id", blog_category_id)
+        return (
+            await query.order_by("sort_order")
+            .paginate(per_page=per_page, page=page)
         )
 
     async def create_blog_post(self, data: dict[str, Any]) -> BlogPost:
