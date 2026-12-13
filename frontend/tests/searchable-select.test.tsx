@@ -22,6 +22,7 @@ import { SearchableSelect } from "../app/components/form/SearchableSelect";
 import { SearchableGroupedSelect } from "../app/components/form/SearchableGroupedSelect";
 import CategoriesClient from "../app/admin/blog/categories/CategoriesClient";
 import PostsClient from "../app/admin/blog/posts/PostsClient";
+import BlogPostForm from "../app/admin/blog/posts/components/BlogPostForm";
 import BlogListing from "../app/blog/components/BlogListing";
 import type { BlogCategory, BlogPost } from "../app/admin/blog/types/blog.type";
 import type { BlogCategory as PublicBlogCategory } from "../app/blog/types/blog.type";
@@ -553,7 +554,7 @@ describe("SearchableSelect, SearchableGroupedSelect & Blog Categories", () => {
       assert.equal(hiddenParentInput?.value, "2");
     });
 
-    it("uses SearchableGroupedSelect for Admin PostsClient filter and post category modal field", async () => {
+    it("uses SearchableGroupedSelect for Admin PostsClient filter and BlogPostForm category field without modals", async () => {
       const samplePosts: BlogPost[] = [
         {
           id: 101,
@@ -567,7 +568,16 @@ describe("SearchableSelect, SearchableGroupedSelect & Blog Categories", () => {
           image: null,
           sort_order: 1,
           views: 10,
-          tags: "orm",
+          tags: [
+            {
+              id: 1,
+              name: "ORM",
+              slug: "orm",
+              is_active: true,
+              created_at: "2026-12-01T12:00:00Z",
+              updated_at: "2026-12-01T12:00:00Z",
+            },
+          ],
           canonical_url: null,
           meta_title: null,
           meta_description: null,
@@ -589,7 +599,16 @@ describe("SearchableSelect, SearchableGroupedSelect & Blog Categories", () => {
           image: null,
           sort_order: 2,
           views: 5,
-          tags: "ai",
+          tags: [
+            {
+              id: 2,
+              name: "AI",
+              slug: "ai",
+              is_active: true,
+              created_at: "2026-12-02T12:00:00Z",
+              updated_at: "2026-12-02T12:00:00Z",
+            },
+          ],
           canonical_url: null,
           meta_title: null,
           meta_description: null,
@@ -615,6 +634,10 @@ describe("SearchableSelect, SearchableGroupedSelect & Blog Categories", () => {
       queryClient.setQueryData(["admin-blog", "authors"], [
         { id: 1, name: "Jane", email: "jane@swiftpy.net", status: "active" },
       ]);
+      queryClient.setQueryData(
+        ["admin-blog", "tags", "picker", ""],
+        makePage([], 20)
+      );
 
       await renderComponent(
         <QueryClientProvider client={queryClient}>
@@ -645,21 +668,27 @@ describe("SearchableSelect, SearchableGroupedSelect & Blog Categories", () => {
         false
       );
 
-      // Open New post modal and verify SearchableGroupedSelect sets blog_category_id
-      const newPostBtn = Array.from(document.querySelectorAll("button")).find((btn) =>
-        btn.textContent?.includes("New post")
+      // Verify New post navigates to /admin/blog/posts/create (no modal) and Edit links to /edit
+      const newPostLink = Array.from(document.querySelectorAll("a")).find((a) =>
+        a.textContent?.includes("New post")
       );
-      assert.ok(newPostBtn);
-      await act(async () => {
-        newPostBtn.click();
-      });
+      assert.ok(newPostLink);
+      assert.equal(newPostLink.getAttribute("href"), "/admin/blog/posts/create");
+      assert.equal(document.querySelector("[role='dialog']"), null);
 
-      const modalCategoryTrigger = document.querySelector<HTMLButtonElement>(
+      // Render dedicated BlogPostForm page component and verify SearchableGroupedSelect sets blog_category_id
+      await renderComponent(
+        <QueryClientProvider client={queryClient}>
+          <BlogPostForm mode="create" />
+        </QueryClientProvider>
+      );
+
+      const categoryTrigger = document.querySelector<HTMLButtonElement>(
         "#post-category-select"
       );
-      assert.ok(modalCategoryTrigger);
+      assert.ok(categoryTrigger);
       await act(async () => {
-        modalCategoryTrigger.click();
+        categoryTrigger.click();
       });
 
       const level3Choice = document.querySelector<HTMLButtonElement>("[data-value='3']");

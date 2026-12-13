@@ -2,10 +2,12 @@ import { useState } from "react";
 import { slugify } from "@/lib/utils";
 
 /** Keep a form title/name field and derived slug in sync until the slug is customized. */
-export function useAutoSlug() {
-  const [source, setSource] = useState("");
-  const [slug, setSlug] = useState("");
-  const [manuallyEdited, setManuallyEdited] = useState(false);
+export function useAutoSlug(initialSource = "", initialSlug = "") {
+  const [source, setSource] = useState(initialSource);
+  const [slug, setSlug] = useState(initialSlug);
+  const [manuallyEdited, setManuallyEdited] = useState(
+    Boolean(initialSlug && initialSlug !== slugify(initialSource))
+  );
 
   const reset = (initialSource = "", initialSlug = "") => {
     setSource(initialSource);

@@ -45,6 +45,8 @@ class AuthorService:
             secrets.randbelow(90_000_000) + 10_000_000
         )
         username = data.pop("username", None) or await self._unique_username(email)
+        if "is_verified" in data and data["is_verified"] is None:
+            data.pop("is_verified", None)
 
         user = await self.repo.create_user(
             {
@@ -107,6 +109,8 @@ class AuthorService:
         display_picture: UploadedFile | None = None,
     ) -> Author:
         previous: dict[str, str | None] = {}
+        if "is_verified" in data and data["is_verified"] is None:
+            data.pop("is_verified", None)
         if display_picture is not None:
             previous["display_picture"] = (
                 await self.get_author(author_id)

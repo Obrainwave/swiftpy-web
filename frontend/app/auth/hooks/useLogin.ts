@@ -5,6 +5,7 @@ import { getApiErrorMessage } from "../../api/error";
 import { loginApi } from "../api/auth.api";
 import useAuthStore from "../stores/auth.store";
 import type { LoginPayload } from "../types/auth.types";
+import { getPostLoginRedirectPath } from "../utils/user";
 
 interface UseLoginReturn {
   email: string;
@@ -46,9 +47,7 @@ export const useLogin = (): UseLoginReturn => {
         !returnTo.startsWith("//") &&
         !returnTo.startsWith("/auth")
           ? returnTo
-          : user.is_admin
-            ? "/admin"
-            : "/";
+          : getPostLoginRedirectPath(user);
 
       router.push(destination);
     } catch (err) {

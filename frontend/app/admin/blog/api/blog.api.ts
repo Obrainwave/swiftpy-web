@@ -14,6 +14,8 @@ import type {
   BlogPost,
   BlogPostPayload,
   BlogPostView,
+  BlogTag,
+  BlogTagPayload,
 } from "../types/blog.type";
 
 interface ApiResponse<T> {
@@ -102,6 +104,53 @@ export const getBlogAuthorsApi = () =>
 export const deleteBlogCategoryApi = (id: number) =>
   deleteData(`/admin/blog/categories/${id}/delete`);
 
+export async function createBlogTagApi(
+  payload: BlogTagPayload
+): Promise<BlogTag> {
+  const { data } = await apiClient.post<ApiResponse<BlogTag>>(
+    "/admin/blog/tags/create",
+    payload
+  );
+  return data.data;
+}
+
+export async function updateBlogTagApi({
+  id,
+  ...payload
+}: BlogTagPayload & { id: number }): Promise<BlogTag> {
+  const { data } = await apiClient.put<ApiResponse<BlogTag>>(
+    `/admin/blog/tags/${id}/update`,
+    payload
+  );
+  return data.data;
+}
+
+export async function getBlogTagsPageApi(
+  params: { page?: number; perPage?: number; search?: string; isActive?: boolean } = {}
+): Promise<PaginatedResponse<BlogTag>> {
+  const perPage = params.perPage ?? 20;
+  const search = params.search?.trim();
+  const { data } = await apiClient.get<
+    ApiResponse<PaginatedResponse<BlogTag> | BlogTag[]>
+  >("/admin/blog/tags", {
+    params: {
+      page: params.page ?? 1,
+      per_page: perPage,
+      ...(search ? { search } : {}),
+      ...(params.isActive !== undefined ? { is_active: params.isActive } : {}),
+    },
+  });
+  return normalizePaginatedResponse(data.data, perPage);
+}
+
+export const getBlogTagsApi = () =>
+  fetchAllPaginatedPages(
+    (page) => getBlogTagsPageApi({ page, perPage: 100 }),
+    100
+  );
+export const deleteBlogTagApi = (id: number) =>
+  deleteData(`/admin/blog/tags/${id}/delete`);
+
 function buildPostBody(
   payload: BlogPostPayload
 ):
@@ -135,7 +184,10 @@ function buildPostBody(
   body.append("content", fields.content);
   body.append("sort_order", String(fields.sort_order));
   body.append("status", fields.status);
-  if (fields.tags) body.append("tags", fields.tags);
+  if (fields.scheduled_at) {
+    body.append("scheduled_at", fields.scheduled_at);
+  }
+  body.append("tag_ids", JSON.stringify(fields.tag_ids));
   if (fields.canonical_url) body.append("canonical_url", fields.canonical_url);
   if (fields.meta_title) body.append("meta_title", fields.meta_title);
   if (fields.meta_description) body.append("meta_description", fields.meta_description);

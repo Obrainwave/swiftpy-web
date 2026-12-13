@@ -19,6 +19,7 @@ const TEXT_FIELDS = [
   "display_name",
   "specialty",
   "bio",
+  "is_verified",
   "github_url",
   "linkedin_url",
   "twitter_url",
@@ -36,7 +37,13 @@ function buildAuthorBody(
   const body = new FormData();
   for (const key of TEXT_FIELDS) {
     const value = fields[key];
-    if (value) body.append(key, value);
+    if (key === "is_verified") {
+      if (typeof value === "boolean") {
+        body.append(key, value ? "1" : "0");
+      }
+      continue;
+    }
+    if (typeof value === "string" && value) body.append(key, value);
   }
   body.append("display_picture", displayPictureFile);
   appendOptionalImageDimensions(body, { width, height });

@@ -14,7 +14,7 @@ export function DocsPageHeader({
 }: {
   title: string;
   description: string;
-  action: ReactNode;
+  action?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -158,9 +158,11 @@ export function DocsModal({
 export function FormActions({
   onCancel,
   pending,
+  submitLabel = "Save",
 }: {
   onCancel: () => void;
   pending: boolean;
+  submitLabel?: string;
 }) {
   return (
     <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-2 flex justify-end gap-2 border-t border-border bg-surface/95 px-5 py-4 backdrop-blur-xs">
@@ -176,7 +178,7 @@ export function FormActions({
         disabled={pending}
         className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {pending ? "Saving..." : "Save"}
+        {pending ? "Saving..." : submitLabel}
       </button>
     </div>
   );

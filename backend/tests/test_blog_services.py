@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import unittest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock, patch
 
 from swiftpy import NotFoundError
 
@@ -33,7 +33,12 @@ class BlogServiceTests(unittest.IsolatedAsyncioTestCase):
                 BlogPost(title="Post", slug="post"),
                 "blog_post",
                 "blog_posts",
-                {"status": "published", "image": None, "thumbnail": "existing.png"},
+                {
+                    "status": "published",
+                    "image": None,
+                    "thumbnail": "existing.png",
+                    "author_id": 1,
+                },
             ),
             (
                 BlogCommentService(),
@@ -82,3 +87,28 @@ class BlogServiceTests(unittest.IsolatedAsyncioTestCase):
                     await getattr(service, f"update_{singular}")(99, data)
                 with self.assertRaises(NotFoundError):
                     await getattr(service, f"delete_{singular}")(99)
+
+    async def test_post_derives_author_and_parses_tag_ids(self) -> None:
+        service = BlogPostService()
+        repo = AsyncMock(spec=BlogPostRepository)
+        record = BlogPost(title="Tagged", slug="tagged")
+        repo.create_blog_post.return_value = record
+        service.repo = repo
+
+        fake_auth = Mock()
+        fake_auth.user.return_value = Mock(id=42)
+        with patch("app.services.admin.blog_post_service.auth", return_value=fake_auth):
+            created = await service.create_blog_post(
+                {
+                    "title": "Tagged",
+                    "slug": "tagged",
+                    "status": "published",
+                    "thumbnail": "thumb.png",
+                    "tag_ids": "[3, 5, 3]",
+                }
+            )
+
+        self.assertIs(created, record)
+        payload = repo.create_blog_post.await_args.args[0]
+        self.assertEqual(payload["author_id"], 42)
+        self.assertEqual(payload["tag_ids"], [3, 5])

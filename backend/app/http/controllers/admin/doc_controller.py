@@ -11,6 +11,7 @@ from app.http.handler.exceptions import ServerInternalException
 from app.http.requests.admin.doc_request import (
     DocCreateRequest,
     DocGroupCreateRequest,
+    DocUpdateRequest,
     DocVersionCreateRequest,
 )
 from app.services.admin.doc_group_service import DocGroupService
@@ -154,20 +155,10 @@ class DocController:
             )
 
     async def update_content(
-        self, request: Request, doc_id: int, service: DocService
+        self, doc_id: int, form: DocUpdateRequest, service: DocService
     ) -> Response:
         try:
-            validated = await request.validate(
-                {
-                    "title": f"required|str|unique:docs,title,{doc_id}",
-                    "slug": f"nullable|str|unique:docs,slug,{doc_id}",
-                    "doc_group_id": "required|int|exists:doc_groups,id",
-                    "sort_order": "nullable|int|min:0",
-                    "content": "required|str",
-                    "is_active": "nullable|bool",
-                }
-            )
-            doc = await service.update_doc(doc_id, validated)
+            doc = await service.update_doc(doc_id, form.validated())
             return success("Documentation doc updated successfully", doc)
         except HttpException as e:
             raise ServerInternalException(

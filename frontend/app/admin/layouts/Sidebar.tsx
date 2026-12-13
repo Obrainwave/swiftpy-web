@@ -5,9 +5,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
+  Briefcase,
   ChartColumn,
   BookOpen,
   Code2,
+  CreditCard,
   CircleUserRound,
   FileText,
   FolderTree,
@@ -40,6 +42,7 @@ interface NavLink {
   badge?: string;
   external?: boolean;
   exact?: boolean;
+  excludePrefixes?: string[];
   active?: boolean;
 }
 
@@ -133,6 +136,11 @@ const NAV_SECTIONS: NavSection[] = [
         icon: Tags,
       },
       {
+        name: "Blog Tags",
+        href: "/admin/blog/tags",
+        icon: Tags,
+      },
+      {
         name: "Blog Posts",
         href: "/admin/blog/posts",
         icon: Newspaper,
@@ -141,6 +149,32 @@ const NAV_SECTIONS: NavSection[] = [
         name: "Blog Comments",
         href: "/admin/blog/comments",
         icon: MessageSquare,
+      },
+    ],
+  },
+  {
+    title: "Monetization",
+    items: [
+      {
+        name: "Subscriptions & Pricing",
+        href: "/admin/monetization",
+        icon: CreditCard,
+      },
+    ],
+  },
+  {
+    title: "Careers",
+    items: [
+      {
+        name: "Job Categories",
+        href: "/admin/jobs/categories",
+        icon: FolderTree,
+      },
+      {
+        name: "Jobs",
+        href: "/admin/jobs",
+        icon: Briefcase,
+        excludePrefixes: ["/admin/jobs/categories"],
       },
     ],
   },
@@ -177,10 +211,19 @@ function normalizePath(path: string | null | undefined): string {
 function isRouteActive(
   pathname: string | null | undefined,
   href: string,
-  exact = false
+  exact = false,
+  excludePrefixes: string[] = []
 ): boolean {
   const current = normalizePath(pathname);
   const target = normalizePath(href);
+  if (
+    excludePrefixes.some((prefix) => {
+      const clean = normalizePath(prefix);
+      return current === clean || current.startsWith(`${clean}/`);
+    })
+  ) {
+    return false;
+  }
   if (exact) return current === target;
   return current === target || current.startsWith(`${target}/`);
 }
@@ -198,7 +241,13 @@ function NavigationLink({
 }) {
   const Icon = item.icon;
   const isActive =
-    item.active ?? isRouteActive(pathname, item.href, Boolean(item.exact));
+    item.active ??
+    isRouteActive(
+      pathname,
+      item.href,
+      Boolean(item.exact),
+      item.excludePrefixes
+    );
   const className =
     variant === "primary"
       ? `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${isActive

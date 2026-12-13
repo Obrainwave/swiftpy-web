@@ -14,6 +14,7 @@ def _profile_rules() -> dict[str, str]:
         "display_name": "required|str|max:255",
         "specialty": "required|str|max:255",
         "bio": "required|str",
+        "is_verified": "nullable|bool",
         "display_picture": "nullable|str|max:255",
         **image_dimension_rules("display_picture"),
         "github_url": "nullable|url|max:255",

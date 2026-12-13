@@ -1,6 +1,8 @@
 import HeroSection from "./components/home/HeroSection";
 import FeatureStrip from "./components/home/FeatureStrip";
 import ExploreSection from "./components/home/ExploreSection";
+import { BlogSection } from "./components/home/BlogSection";
+import { JobsSection } from "./components/home/JobsSection";
 import CommunityBanner from "./components/home/CommunityBanner";
 
 export default function Home() {
@@ -9,6 +11,8 @@ export default function Home() {
       <HeroSection />
       <FeatureStrip />
       <ExploreSection />
+      <BlogSection />
+      <JobsSection />
       <CommunityBanner />
     </div>
   );

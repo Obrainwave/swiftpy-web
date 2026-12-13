@@ -2,6 +2,26 @@ import type { AuthUser } from "../types/auth.types";
 
 const USER_STORAGE_KEY = "swiftpy_user";
 
+export function isAdminUser(user: AuthUser | null | undefined): boolean {
+  return Boolean(user?.is_admin);
+}
+
+export function isAuthorUser(user: AuthUser | null | undefined): boolean {
+  return Boolean(user?.is_author);
+}
+
+export function getPostLoginRedirectPath(
+  user: AuthUser | null | undefined,
+): string {
+  if (isAdminUser(user)) {
+    return "/admin";
+  }
+  if (isAuthorUser(user)) {
+    return "/author";
+  }
+  return "/";
+}
+
 /** Type guard ensuring a parsed object matches the minimum AuthUser contract. */
 export function isAuthUser(value: unknown): value is AuthUser {
   if (typeof value !== "object" || value === null) return false;

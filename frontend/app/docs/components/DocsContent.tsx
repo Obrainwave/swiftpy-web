@@ -13,56 +13,12 @@ import type {
   DocTableBlock,
   DocVersionOption,
 } from "../types/docs.type";
+import { renderPublishedSegments } from "@/app/components/editor/PublishedRichContent";
 import { DocsCodeBlock } from "./DocsCodeBlock";
 import { DocsFeaturesGrid } from "./DocsFeaturesGrid";
 import { DocsHeroBanner } from "./DocsHeroBanner";
-import { PublishedCallout } from "./PublishedCallout";
 import { VersionSelect } from "./VersionSelect";
-import {
-  type PublishedHtmlSegment,
-  splitPublishedHtmlBlocks,
-} from "@/lib/editor/published-blocks";
-
-function renderPublishedSegments(
-  segments: PublishedHtmlSegment[],
-  keyPrefix = "seg",
-): React.ReactNode {
-  return segments.map((segment, index) => {
-    const key = `${keyPrefix}-${index}`;
-    if (segment.kind === "code") {
-      return (
-        <DocsCodeBlock
-          key={key}
-          snippet={{
-            language: segment.language,
-            label: segment.label,
-            code: segment.code,
-          }}
-        />
-      );
-    }
-
-    if (segment.kind === "callout") {
-      return (
-        <PublishedCallout
-          key={key}
-          type={segment.calloutType}
-          label={segment.label}
-        >
-          {renderPublishedSegments(segment.segments, `${key}-body`)}
-        </PublishedCallout>
-      );
-    }
-
-    return (
-      <div
-        key={key}
-        className="published-content max-w-none"
-        dangerouslySetInnerHTML={{ __html: segment.html }}
-      />
-    );
-  });
-}
+import { splitPublishedHtmlBlocks } from "@/lib/editor/published-blocks";
 
 interface NavDocRef {
   groupSlug: string;

@@ -1,15 +1,30 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  cancelReaderSubscriptionApi,
   getPublicBlogCategories,
   getPublicBlogPost,
   getPublicBlogPosts,
   getPublicBlogPostsPage,
+  getRecentPublicBlogPosts,
+  getTopPublicBlogCategories,
+  initializePaidSubscriptionApi,
+  submitBlogCommentApi,
+  subscribeFreeAuthorApi,
+  verifyPaidSubscriptionApi,
 } from "../api/blog.api";
 
 export function useBlogCategories() {
   return useQuery({
     queryKey: ["public-blog", "categories"],
     queryFn: ({ signal }) => getPublicBlogCategories(signal),
+    retry: false,
+  });
+}
+
+export function useTopBlogCategories(limit = 5) {
+  return useQuery({
+    queryKey: ["public-blog", "categories", "top", limit],
+    queryFn: ({ signal }) => getTopPublicBlogCategories(limit, signal),
     retry: false,
   });
 }
@@ -42,4 +57,48 @@ export function useBlogPost(slug: string) {
     queryFn: ({ signal }) => getPublicBlogPost(slug, signal),
     retry: false,
   });
+}
+
+export function useRecentPublicBlogPosts(limit = 10) {
+  return useQuery({
+    queryKey: ["public-blog", "posts", "recent", limit],
+    queryFn: ({ signal }) => getRecentPublicBlogPosts(limit, signal),
+    retry: false,
+  });
+}
+
+export function useReaderSubscriptionMutations() {
+  const queryClient = useQueryClient();
+  const refreshBlog = () => {
+    void queryClient.invalidateQueries({ queryKey: ["public-blog"] });
+  };
+
+  return {
+    subscribeFree: useMutation({
+      mutationFn: subscribeFreeAuthorApi,
+      onSuccess: refreshBlog,
+    }),
+    initializePaid: useMutation({
+      mutationFn: ({
+        authorUserId,
+        returnTo,
+      }: {
+        authorUserId: number;
+        returnTo?: string;
+      }) => initializePaidSubscriptionApi(authorUserId, returnTo),
+    }),
+    verifyPaid: useMutation({
+      mutationFn: verifyPaidSubscriptionApi,
+      onSuccess: refreshBlog,
+    }),
+    cancelSubscription: useMutation({
+      mutationFn: cancelReaderSubscriptionApi,
+      onSuccess: refreshBlog,
+    }),
+    submitComment: useMutation({
+      mutationFn: ({ slug, comment }: { slug: string; comment: string }) =>
+        submitBlogCommentApi(slug, comment),
+      onSuccess: refreshBlog,
+    }),
+  };
 }

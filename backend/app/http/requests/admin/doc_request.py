@@ -169,6 +169,7 @@ class DocCreateRequest(FormRequest):
             "doc_group_id": "required|int|exists:doc_groups,id",
             "content": "required|str",
             "slug": "nullable|str|unique:docs,slug",
+            "sort_order": "nullable|int|min:0",
             "is_active": "nullable|bool",
         }
 
@@ -199,6 +200,7 @@ class DocUpdateRequest(FormRequest):
                 _unique_ci("docs", "slug", doc_id),
                 "str",
             ],
+            "sort_order": "nullable|int|min:0",
             "is_active": "nullable|bool",
         }
 

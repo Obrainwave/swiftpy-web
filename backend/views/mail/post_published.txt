@@ -1,0 +1,10 @@
+Hi {{ recipient_name }},
+
+{{ author_name }} published a new article on {{ app_name }}:
+
+{{ post_title }}
+{% if post_subtitle %}{{ post_subtitle }}{% endif %}
+
+{% if post_excerpt %}{{ post_excerpt }}{% endif %}
+
+Read full post: {{ post_url }}

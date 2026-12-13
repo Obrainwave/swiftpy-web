@@ -4,6 +4,8 @@ from app.http.controllers.doc_controller import DocController
 from app.http.controllers.blog_controller import BlogController
 from app.http.controllers.code_example_controller import CodeExampleController
 from app.http.controllers.api_reference_controller import ApiReferenceController
+from app.http.controllers.job_controller import JobController
+from app.http.controllers.subscription_controller import SubscriptionController
 from swiftpy.http.request import Request
 from swiftpy.http.response import Response, json_response
 from swiftpy.http.router import RouteGroup, Router
@@ -48,11 +50,24 @@ async def public_blog_thumbnail(filename: str, service: DocService) -> Response:
     )
 
 
+router.post("/webhooks/paystack", SubscriptionController.paystack_webhook)
+
+
 @router.group("/blog")
 def register_blog_routes(group: RouteGroup) -> None:
+    group.get("/categories/top", BlogController.top_categories)
     group.get("/categories", BlogController.categories)
+    group.get("/posts/recent", BlogController.recent_posts)
     group.get("/posts", BlogController.posts)
+    group.post("/posts/{slug}/like", BlogController.toggle_like)
     group.get("/posts/{slug}", BlogController.post)
+
+
+@router.group("/jobs")
+def register_job_routes(group: RouteGroup) -> None:
+    group.get("", JobController.index)
+    group.get("/categories", JobController.categories)
+    group.get("/{slug}", JobController.show)
 
 
 @router.group("/code-examples")

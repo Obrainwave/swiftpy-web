@@ -4,8 +4,10 @@ from swiftpy.auth import JWTGuard, auth
 from swiftpy.http.request import Request
 from swiftpy.http.response import Response
 from swiftpy.http.router import Router
-from app.helpers.helpers import success
+from app.helpers.helpers import serialize_auth_user, success
 from app.http.controllers.ai_assistant_controller import AiAssistantController
+from app.http.controllers.blog_controller import BlogController
+from app.http.controllers.subscription_controller import SubscriptionController
 
 router = Router(prefix="/v1/account", middleware=[JWTGuard])
 ai_assistant = AiAssistantController()
@@ -22,7 +24,17 @@ async def logout(request: Request) -> Response:
 async def profile() -> Response:
     user = auth().user()
 
-    return success("Profile fetched successfully", user)
+    return success("Profile fetched successfully", await serialize_auth_user(user))
+
+
+router.post("/blog/posts/{slug}/bookmark", BlogController.toggle_bookmark)
+router.post("/blog/posts/{slug}/comments", SubscriptionController.create_comment)
+router.post("/authors/{author_user_id}/follow", BlogController.toggle_follow_author)
+router.post("/authors/{author_user_id}/subscribe/free", SubscriptionController.subscribe_free)
+router.post("/authors/{author_user_id}/subscribe/paid/initialize", SubscriptionController.initialize_paid)
+router.get("/subscriptions/verify", SubscriptionController.verify)
+router.get("/subscriptions", SubscriptionController.my_subscriptions)
+router.post("/subscriptions/{subscription_id}/cancel", SubscriptionController.cancel)
 
 
 router.post(

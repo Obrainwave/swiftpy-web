@@ -51,16 +51,27 @@ const ALLOWED_IMAGE_TYPES = new Set([
   "image/gif",
 ]);
 
+export type EditorImageUploader = (
+  file: File,
+  dimensions?: { width?: number | null; height?: number | null },
+) => Promise<{ url: string; path: string }>;
+
 interface RichTextEditorProps {
   value: string;
   onChange: (markdown: string) => void;
   placeholder?: string;
+  onUploadImage?: EditorImageUploader;
+  variant?: "default" | "editorial";
+  headerSlot?: React.ReactNode;
 }
 
 export default function RichTextEditor({
   value,
   onChange,
   placeholder = "Write documentation content...",
+  onUploadImage,
+  variant = "default",
+  headerSlot,
 }: RichTextEditorProps) {
   const linkInputId = useId();
   const imageInputId = useId();
@@ -180,7 +191,8 @@ export default function RichTextEditor({
     setImageUploading(true);
     setImageError("");
     try {
-      const uploaded = await uploadDocMediaApi(file, {
+      const uploader = onUploadImage ?? uploadDocMediaApi;
+      const uploaded = await uploader(file, {
         width: parsedDimensions.width,
         height: parsedDimensions.height,
       });
@@ -236,7 +248,10 @@ export default function RichTextEditor({
     content: markdownToHtml(value),
     editorProps: {
       attributes: {
-        class: "rich-text-editor min-h-[18rem] px-5 py-4 outline-none select-text",
+        class:
+          variant === "editorial"
+            ? "rich-text-editor min-h-[24rem] px-0 py-3 outline-none select-text"
+            : "rich-text-editor min-h-[18rem] px-5 py-4 outline-none select-text",
       },
       handlePaste: (view, event) => {
         const clipboardData = event.clipboardData;
@@ -388,15 +403,27 @@ export default function RichTextEditor({
   };
 
   return (
-    <div className="flex flex-col rounded-xl border border-border bg-surface">
+    <div
+      className={
+        variant === "editorial"
+          ? "flex flex-col bg-background"
+          : "flex flex-col rounded-xl border border-border bg-surface"
+      }
+    >
       <EditorToolbar
         editor={editor}
+        variant={variant}
         onInsertLink={() => {
           setLinkValue(editor.getAttributes("link").href ?? "");
           setLinkOpen(true);
         }}
         onInsertImage={openImageModal}
       />
+      {variant === "editorial" && headerSlot ? (
+        <div className="mx-auto w-full max-w-[700px] px-4 pt-6 sm:px-6">
+          {headerSlot}
+        </div>
+      ) : null}
       <BubbleMenu
         editor={editor}
         className="flex items-center gap-1 rounded-lg border border-border bg-surface p-1 shadow-lg"
@@ -432,7 +459,13 @@ export default function RichTextEditor({
           Link
         </button>
       </BubbleMenu>
-      <div className="min-h-[18rem] max-h-[26rem] overflow-y-auto rounded-b-xl">
+      <div
+        className={
+          variant === "editorial"
+            ? "mx-auto w-full max-w-[700px] px-4 pb-24 sm:px-6"
+            : "min-h-[18rem] max-h-[26rem] overflow-y-auto rounded-b-xl"
+        }
+      >
         <EditorContent editor={editor} />
       </div>
 

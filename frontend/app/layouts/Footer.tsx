@@ -12,6 +12,7 @@ export function Footer() {
   if (
     pathname?.startsWith("/auth") ||
     pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/author") ||
     pathname?.startsWith("/dashboard")
   ) {
     return null;

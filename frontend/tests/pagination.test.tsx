@@ -104,7 +104,16 @@ function makeAdminPost(index: number, status: BlogPost["status"] = "published"):
     image: null,
     sort_order: index,
     views: index * 3,
-    tags: "swiftpy",
+    tags: [
+      {
+        id: 1,
+        name: "SwiftPY",
+        slug: "swiftpy",
+        is_active: true,
+        created_at: "2026-12-01T10:00:00Z",
+        updated_at: "2026-12-01T10:00:00Z",
+      },
+    ],
     canonical_url: null,
     meta_title: null,
     meta_description: null,

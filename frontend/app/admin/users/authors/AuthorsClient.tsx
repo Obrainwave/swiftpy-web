@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { Pencil, Plus, Search, Trash2, UserRound } from "lucide-react";
+import { BadgeCheck, Pencil, Plus, Search, Trash2, UserRound } from "lucide-react";
 import {
   BlogPageHeader,
   DocsError,
@@ -101,6 +101,7 @@ export default function AuthorsClient() {
       website_url: optional("website_url"),
       youtube_url: optional("youtube_url"),
       facebook_url: optional("facebook_url"),
+      is_verified: values.get("is_verified") === "on",
     };
 
     if (editing) {
@@ -217,8 +218,14 @@ export default function AuthorsClient() {
                             </span>
                           )}
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-foreground">
-                              {author.display_name}
+                            <p className="flex items-center gap-1.5 truncate font-semibold text-foreground">
+                              <span className="truncate">{author.display_name}</span>
+                              {author.is_verified && (
+                                <BadgeCheck
+                                  className="h-4 w-4 shrink-0 text-primary"
+                                  aria-label="Verified author"
+                                />
+                              )}
                             </p>
                             <p className="mt-1 truncate text-xs text-foreground-muted">
                               {author.name}
@@ -407,6 +414,15 @@ export default function AuthorsClient() {
                 className={inputClassName}
               />
               <DocsFieldError message={fieldErrors.bio} />
+            </label>
+            <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <input
+                type="checkbox"
+                name="is_verified"
+                defaultChecked={Boolean(editing?.is_verified)}
+                className="h-4 w-4 accent-primary"
+              />
+              Verified author badge
             </label>
             <div className="space-y-2">
               <span className="text-sm font-medium">Display picture</span>

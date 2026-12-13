@@ -25,6 +25,7 @@ from app.http.requests.admin.doc_request import (
     DocUpdateRequest,
     DocVersionUpdateRequest,
 )
+from app.models.doc import Doc
 from app.models.doc_group import DocGroup
 from app.repositories.admin.doc_group_repository import (
     DocGroupRepository as AdminDocGroupRepository,
@@ -285,10 +286,8 @@ class DocGroupBackendTests(unittest.IsolatedAsyncioTestCase):
         chain.where.return_value = chain
         chain.order_by.return_value = chain
         chain.get = AsyncMock(return_value=[])
-        group_repo.model = MagicMock()
-        group_repo.model.where.return_value = chain
-
-        await group_repo.get_doc_groups_by_version(2)
+        with patch.object(DocGroup, "where", return_value=chain):
+            await group_repo.get_doc_groups_by_version(2)
         chain.where.assert_called_with("doc_version_id", 2)
 
         doc_repo = DocRepository()
@@ -297,13 +296,11 @@ class DocGroupBackendTests(unittest.IsolatedAsyncioTestCase):
         doc_chain.where.return_value = doc_chain
         doc_chain.order_by.return_value = doc_chain
         doc_chain.get = AsyncMock(return_value=[])
-        doc_repo.model = MagicMock()
-        doc_repo.model.where.return_value = doc_chain
-
-        await doc_repo.get_docs_by_group(3)
-        doc_chain.where.assert_called_with("doc_group_id", 3)
-        await doc_repo.get_docs_by_version(2)
-        doc_chain.where.assert_called_with("doc_version_id", 2)
+        with patch.object(Doc, "where", return_value=doc_chain):
+            await doc_repo.get_docs_by_group(3)
+            doc_chain.where.assert_called_with("doc_group_id", 3)
+            await doc_repo.get_docs_by_version(2)
+            doc_chain.where.assert_called_with("doc_version_id", 2)
 
     async def test_public_docs_routes_and_storage_guard(self) -> None:
         app = Application(config={}, auto_discover_providers=False)

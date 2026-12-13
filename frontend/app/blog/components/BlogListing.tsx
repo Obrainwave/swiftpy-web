@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight, PenLine, Search } from "lucide-react";
+import useAuthStore from "@/app/auth/stores/auth.store";
 import { Button } from "@/app/components/utils/Button";
 import { PaginationBar } from "@/app/components/utils/PaginationBar";
 import { Input } from "@/app/components/form/Input";
@@ -14,8 +16,15 @@ import PostCard from "./PostCard";
 import BlogImage from "./BlogImage";
 
 export default function BlogListing() {
+  const searchParams = useSearchParams();
+  const user = useAuthStore((state) => state.user);
+  const writeHref = user?.is_author
+    ? "/author/posts/create"
+    : user?.is_admin
+      ? "/admin/blog/posts/create"
+      : null;
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(searchParams.get("category") ?? "");
   const [page, setPage] = useState(1);
   const categoriesQuery = useBlogCategories();
   const postsQuery = usePaginatedPublicBlogPosts(search.trim(), category, page, 50);
@@ -37,15 +46,26 @@ export default function BlogListing() {
     <div className="w-full bg-background">
       <div className="mx-auto max-w-7xl px-4 pt-3 pb-10 sm:px-6 lg:px-8">
         <h1 className="sr-only">SwiftPY blog</h1>
-        <div className="mb-4 flex justify-end">
-          <Button
-            type="button"
-            disabled
-            title="Posting is coming soon"
-            leftIcon={<PenLine className="h-4 w-4" />}
-          >
-            Post to blog
-          </Button>
+        <div className="mb-4 flex justify-end gap-2">
+          {user?.is_author && (
+            <Button variant="outline" href="/author">
+              Author Studio
+            </Button>
+          )}
+          {writeHref ? (
+            <Button href={writeHref} leftIcon={<PenLine className="h-4 w-4" />}>
+              Write a post
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              disabled
+              title="Author access required to publish"
+              leftIcon={<PenLine className="h-4 w-4" />}
+            >
+              Post to blog
+            </Button>
+          )}
         </div>
 
         {featured && (
@@ -56,7 +76,7 @@ export default function BlogListing() {
                   <p id="featured-heading" className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
                     Selected story
                   </p>
-                  <h2 className="mt-4 max-w-md text-3xl font-extrabold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+                  <h2 className="mt-4 max-w-md text-2xl font-extrabold leading-tight tracking-tight text-foreground sm:text-3xl lg:text-4xl">
                     <Link href={`/blog/${encodeURIComponent(featured.slug)}`} className="transition-colors hover:text-primary">
                       {featured.title}
                     </Link>

@@ -6,7 +6,10 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { SearchBar } from "../components/utils/SearchBar";
 import { ThemeToggle } from "../components/utils/ThemeToggle";
+import useAuthStore from "../auth/stores/auth.store";
+import { getPostLoginRedirectPath } from "../auth/utils/user";
 import { Button } from "../components/utils/Button";
+import { GradientButton } from "../components/utils/GradientButton";
 import { GithubIcon, GithubIcon2, ArrowRightIcon, MenuIcon, XIcon } from "../components/utils/Icons";
 
 const NAV_LINKS = [
@@ -25,9 +28,17 @@ export function Header() {
     pathname === href || pathname?.startsWith(`${href}/`);
 
   // Hide the global marketing header on dedicated auth, admin, and dashboard screens
+  const user = useAuthStore((state) => state.user);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const dashboardHref =
+    user && (user.is_admin || user.is_author)
+      ? getPostLoginRedirectPath(user)
+      : null;
+
   if (
     pathname?.startsWith("/auth") ||
     pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/author") ||
     pathname?.startsWith("/dashboard")
   ) {
     return null;
@@ -105,15 +116,23 @@ export function Header() {
 
             <ThemeToggle />
 
-            <Button
-              variant="primary"
+            {dashboardHref ? (
+              <Button variant="ghost" size="sm" href={dashboardHref}>
+                Dashboard
+              </Button>
+            ) : !isAuthenticated ? (
+              <Button variant="ghost" size="sm" href="/auth/login">
+                Sign In
+              </Button>
+            ) : null}
+            <GradientButton
               size="sm"
               href="/guide"
               rightIcon={<ArrowRightIcon className="w-3.5 h-3.5" />}
               className="ml-1"
             >
               Get Started
-            </Button>
+            </GradientButton>
           </div>
         </div>
 
@@ -180,15 +199,36 @@ export function Header() {
               <GithubIcon className="w-5 h-5" />
               <span>GitHub</span>
             </a>
-            <Button
-              variant="primary"
+            {dashboardHref ? (
+              <Button
+                variant="outline"
+                size="sm"
+                href={dashboardHref}
+                fullWidth
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Dashboard
+              </Button>
+            ) : !isAuthenticated ? (
+              <Button
+                variant="outline"
+                size="sm"
+                href="/auth/login"
+                fullWidth
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Sign In
+              </Button>
+            ) : null}
+            <GradientButton
               size="sm"
               href="/guide"
               rightIcon={<ArrowRightIcon className="w-3.5 h-3.5" />}
+              fullWidth
               onClick={() => setMobileMenuOpen(false)}
             >
               Get Started
-            </Button>
+            </GradientButton>
           </div>
         </div>
       )}

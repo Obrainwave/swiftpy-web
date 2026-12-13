@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from swiftpy.auth import auth
 from typing import Any
-from app.helpers.helpers import estimate_read_time
+from app.helpers.helpers import estimate_read_time, parse_tag_ids
 
 from swiftpy import NotFoundError, ValidationError
 from swiftpy.filesystem import UploadedFile
@@ -14,6 +14,7 @@ from app.services.admin.blog_image_uploads import (
     delete_replaced_blog_images,
     store_blog_images,
 )
+from app.services.blog_schedule_service import normalize_post_scheduling
 
 
 class BlogPostService:
@@ -73,6 +74,9 @@ class BlogPostService:
         data["read_time"] = estimate_read_time(data.get("content", ""))
         if "is_featured" not in data:
             data["is_featured"] = False
+        if "tag_ids" in data:
+            data["tag_ids"] = parse_tag_ids(data["tag_ids"])
+        normalize_post_scheduling(data)
         async with store_blog_images(
             data, uploads, dimension_fields=("thumbnail", "image")
         ) as payload:
@@ -86,9 +90,23 @@ class BlogPostService:
         image: UploadedFile | None = None,
     ) -> BlogPost:
         previous: dict[str, str | None] = {}
-        if thumbnail is not None or image is not None or data.get("thumbnail") or data.get("image"):
-            post = await self.get_blog_post(post_id)
-            previous = {"thumbnail": post.thumbnail, "image": post.image}
+        needs_post = (
+            thumbnail is not None
+            or image is not None
+            or bool(data.get("thumbnail"))
+            or bool(data.get("image"))
+            or "status" in data
+            or "scheduled_at" in data
+            or "published_at" in data
+        )
+        existing_post = await self.get_blog_post(post_id) if needs_post else None
+        if existing_post is not None and (
+            thumbnail is not None
+            or image is not None
+            or data.get("thumbnail")
+            or data.get("image")
+        ):
+            previous = {"thumbnail": existing_post.thumbnail, "image": existing_post.image}
         uploads: dict[str, tuple[UploadedFile, str]] = {}
         if thumbnail is not None:
             uploads["thumbnail"] = (thumbnail, "uploads/blog_posts/thumbnails")
@@ -101,6 +119,17 @@ class BlogPostService:
         
         if "is_featured" not in data:
             data["is_featured"] = False
+        if "tag_ids" in data:
+            data["tag_ids"] = parse_tag_ids(data["tag_ids"])
+        if existing_post is not None:
+            normalize_post_scheduling(
+                data,
+                existing_status=getattr(existing_post, "status", None),
+                existing_published_at=getattr(existing_post, "published_at", None),
+                existing_scheduled_at=getattr(existing_post, "scheduled_at", None),
+            )
+        else:
+            normalize_post_scheduling(data)
             
         async with store_blog_images(
             data, uploads, dimension_fields=("thumbnail", "image")

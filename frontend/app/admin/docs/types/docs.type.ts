@@ -66,6 +66,7 @@ export interface DocContent {
   content: string;
   doc_version_id: number;
   doc_group_id: number;
+  sort_order?: number;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -78,6 +79,7 @@ export interface DocContentPayload {
   slug: string | null;
   content: string;
   doc_group_id: number;
+  sort_order?: number;
   is_active: boolean;
 }
 

@@ -76,7 +76,7 @@ export function BlogPageHeader({
 }: {
   title: string;
   description: string;
-  action: ReactNode;
+  action?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -97,6 +97,7 @@ export function BlogPageHeader({
 export function BlogStatus({ status }: { status: string }) {
   const styles: Record<string, string> = {
     published: "bg-accent/10 text-accent",
+    scheduled: "bg-primary/10 text-primary",
     draft: "bg-secondary/10 text-secondary",
     archived: "bg-background-alt text-foreground-muted",
   };

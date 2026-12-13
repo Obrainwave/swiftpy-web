@@ -12,6 +12,7 @@ export interface Author {
   website_url: string | null;
   youtube_url: string | null;
   facebook_url: string | null;
+  is_verified?: boolean;
   created_at: string;
   updated_at: string;
   user?: { id?: number; name?: string; email?: string } | null;
@@ -43,4 +44,5 @@ export interface AuthorPayload {
   website_url: string | null;
   youtube_url: string | null;
   facebook_url: string | null;
+  is_verified?: boolean;
 }

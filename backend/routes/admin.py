@@ -10,6 +10,8 @@ from app.http.controllers.admin.author_controller import AuthorController
 from app.http.controllers.admin.blog_controller import BlogController
 from app.http.controllers.admin.code_example_controller import CodeExampleController
 from app.http.controllers.admin.doc_controller import DocController
+from app.http.controllers.admin.job_controller import JobController
+from app.http.controllers.admin.monetization_controller import MonetizationController
 
 router = Router(prefix="/v1/admin", middleware=[JWTGuard, AdminMiddleware])
 
@@ -39,6 +41,18 @@ def register_blog_routes(group: RouteGroup) -> None:
         max_content_length=category_body_limit,
     )
     group.delete("/categories/{category_id}/delete", BlogController.delete_category)
+
+    group.get("/tags", BlogController.tags)
+    group.get("/tags/{tag_id}", BlogController.get_tag)
+    group.post(
+        "/tags/create",
+        BlogController.create_tag,
+    )
+    group.put(
+        "/tags/{tag_id}/update",
+        BlogController.update_tag,
+    )
+    group.delete("/tags/{tag_id}/delete", BlogController.delete_tag)
 
     group.get("/posts", BlogController.posts)
     group.get("/posts/{post_id}", BlogController.get_post)
@@ -143,3 +157,30 @@ def register_docs_routes(group: RouteGroup) -> None:
         "/code-examples/{example_id}/delete",
         CodeExampleController.delete_example,
     )
+
+
+@router.group("/job-categories")
+def register_job_category_routes(group: RouteGroup) -> None:
+    group.get("", JobController.categories)
+    group.post("/create", JobController.create_category)
+    group.get("/{category_id}", JobController.get_category)
+    group.put("/{category_id}/update", JobController.update_category)
+    group.delete("/{category_id}/delete", JobController.delete_category)
+
+
+@router.group("/jobs")
+def register_job_routes(group: RouteGroup) -> None:
+    group.get("", JobController.jobs)
+    group.post("/create", JobController.create_job)
+    group.get("/{job_id}", JobController.get_job)
+    group.put("/{job_id}/update", JobController.update_job)
+    group.delete("/{job_id}/delete", JobController.delete_job)
+
+
+@router.group("/monetization")
+def register_monetization_routes(group: RouteGroup) -> None:
+    group.get("/settings", MonetizationController.settings)
+    group.put("/settings", MonetizationController.update_settings)
+    group.get("/summary", MonetizationController.summary)
+    group.get("/subscriptions", MonetizationController.subscriptions)
+    group.get("/transactions", MonetizationController.transactions)

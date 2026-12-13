@@ -1,5 +1,7 @@
-import { redirect } from "next/navigation";
+import DashboardClient from "./DashboardClient";
+
+export const instant = false;
 
 export default function DashboardRoute() {
-  redirect("/admin");
+  return <DashboardClient />;
 }

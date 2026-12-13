@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from swiftpy.validation.rules.exists import ExistsRule
 from swiftpy.validation.rules.unique import UniqueRule
@@ -90,6 +90,40 @@ class BlogRequestValidationTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertIn("title", result.errors)
         self.assertIn("slug", result.errors)
+
+        with patch(
+            "app.http.requests.admin.blog_request.BlogTagIdsRule._all_tags_active",
+            new=AsyncMock(return_value=True),
+        ):
+            valid_tags = await validate(
+                {**post, "tag_ids": [1, 2, 3, 4, 5]},
+                BlogPostCreateRequest().rules(),
+            )
+            self.assertTrue(valid_tags.is_valid, valid_tags.errors)
+
+            valid_json_tags = await validate(
+                {**post, "tag_ids": "[1, 2, 3]"},
+                BlogPostCreateRequest().rules(),
+            )
+            self.assertTrue(valid_json_tags.is_valid, valid_json_tags.errors)
+
+            too_many_tags = await validate(
+                {**post, "tag_ids": [1, 2, 3, 4, 5, 6]},
+                BlogPostCreateRequest().rules(),
+            )
+            self.assertIn("tag_ids", too_many_tags.errors)
+
+            invalid_tags = await validate(
+                {**post, "tag_ids": ["not-an-id"]},
+                BlogPostUpdateRequest().rules(),
+            )
+            self.assertIn("tag_ids", invalid_tags.errors)
+
+            dedup_tags = await validate(
+                {**post, "tag_ids": [1, 1, 2]},
+                BlogPostUpdateRequest().rules(),
+            )
+            self.assertTrue(dedup_tags.is_valid, dedup_tags.errors)
 
     async def test_comment_create_and_update(self) -> None:
         for request in (BlogCommentCreateRequest, BlogCommentUpdateRequest):

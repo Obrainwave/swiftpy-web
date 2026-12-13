@@ -1,10 +1,12 @@
 export type CoverStyle = "routing" | "architecture" | "database" | "testing" | "performance";
 
 export interface BlogAuthor {
+  id?: number;
   name: string;
   title?: string;
   about?: string;
   image?: string | null;
+  isVerified?: boolean;
   socials?: {
     github?: string | null;
     linkedin?: string | null;
@@ -14,12 +16,29 @@ export interface BlogAuthor {
   };
 }
 
+export interface BlogPostTag {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+import type {
+  PostCommentPolicy,
+  PostVisibility,
+  PublicBlogCommentDto,
+  PublicSubscriptionOfferDto,
+  PublicViewerSubscriptionDto,
+} from "../types/blog.type";
+
 export interface BlogPost {
+  id?: number;
   slug: string;
   title: string;
+  subtitle?: string | null;
   excerpt: string;
   category: string;
   tags: string[];
+  tagItems?: BlogPostTag[];
   readingTime: string;
   coverStyle: CoverStyle;
   content: string;
@@ -27,7 +46,19 @@ export interface BlogPost {
   categorySlug?: string;
   thumbnail?: string | null;
   image?: string | null;
+  publishedAt?: string | null;
   createdAt?: string;
+  likesCount?: number;
+  bookmarksCount?: number;
+  commentsCount?: number;
+  visibility?: PostVisibility;
+  commentPolicy?: PostCommentPolicy;
+  isLocked?: boolean;
+  requiredTier?: "free" | "paid" | null;
+  canComment?: boolean;
+  comments?: PublicBlogCommentDto[];
+  viewerSubscription?: PublicViewerSubscriptionDto | null;
+  subscriptionOffer?: PublicSubscriptionOfferDto | null;
 }
 
 // Sample content keeps the public UI usable until a blog API is available.

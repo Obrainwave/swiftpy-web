@@ -20,7 +20,7 @@ class DocRepository:
     async def get_docs(self) -> list[Doc]:
         return await self.model.with_('author', 'version', 'group').order_by('sort_order').get()
     
-    async def create_doc(self, data: DocCreate) -> Doc:
+    async def create_doc(self, data: dict[str, Any] | DocCreate) -> Doc:
         return await self.model.create(data)
 
     async def update_doc(self, doc_id: int, data: dict[str, Any]) -> Doc:

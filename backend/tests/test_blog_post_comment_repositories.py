@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from contextlib import nullcontext
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from swiftpy import NotFoundError
@@ -22,8 +23,8 @@ class BlogPostCommentRepositoryTests(unittest.IsolatedAsyncioTestCase):
                 "blog_posts",
                 {"title": "Original", "slug": "original", "image": "old.png"},
                 {"title": "Updated", "image": None},
-                ("author", "category", "comments.user"),
-                ("author", "category"),
+                ("author", "category", "tags", "comments.user"),
+                ("author", "category", "tags"),
                 "sort_order",
             ),
             (
@@ -96,3 +97,39 @@ class BlogPostCommentRepositoryTests(unittest.IsolatedAsyncioTestCase):
                     await getattr(repository, f"update_{singular}")(99, changes)
                 with self.assertRaises(NotFoundError):
                     await getattr(repository, f"delete_{singular}")(99)
+
+    async def test_post_repository_syncs_tag_ids_in_transaction(self) -> None:
+        repository = BlogPostRepository()
+        record = BlogPost(title="With Tags", slug="with-tags")
+        record.id = 12
+        rel_query = MagicMock()
+        rel_query.sync = AsyncMock(return_value=None)
+
+        model = MagicMock()
+        repository.model = model
+        model.create = AsyncMock(return_value=record)
+        model.with_.return_value.where.return_value.first = AsyncMock(
+            return_value=record
+        )
+
+        with (
+            patch(
+                "app.repositories.admin.blog_post_repository.db.transaction",
+                return_value=nullcontext(),
+            ) as tx_mock,
+            patch.object(record, "relation_query", return_value=rel_query),
+        ):
+            created = await repository.create_blog_post(
+                {
+                    "title": "With Tags",
+                    "slug": "with-tags",
+                    "tag_ids": [2, 5],
+                }
+            )
+
+        self.assertIs(created, record)
+        tx_mock.assert_called_once()
+        model.create.assert_awaited_once_with(
+            {"title": "With Tags", "slug": "with-tags"}
+        )
+        rel_query.sync.assert_awaited_once_with([2, 5])

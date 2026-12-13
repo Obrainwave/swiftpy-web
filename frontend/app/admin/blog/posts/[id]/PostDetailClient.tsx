@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -8,11 +8,12 @@ import {
   Eye,
   MessageSquare,
   Monitor,
+  Pencil,
   Smartphone,
   Tablet,
   User,
 } from "lucide-react";
-import { markdownToHtml } from "@/lib/editor/markdown";
+import { PublishedRichContent } from "@/app/components/editor/PublishedRichContent";
 import { resolvePublicStorageUrl } from "@/lib/docs/group-icons";
 import {
   BlogCommentStatus,
@@ -169,7 +170,6 @@ export default function PostDetailClient({ id }: { id: number }) {
   const [tab, setTab] = useState<DrawerTab | null>(null);
   const { data: post, isLoading, error } = useBlogPost(id);
   const viewsQuery = useBlogPostViews(id, tab === "views");
-  const content = useMemo(() => markdownToHtml(post?.content ?? ""), [post?.content]);
 
   if (isLoading) {
     return <p role="status" className="py-12 text-center text-sm text-foreground-muted">Loading post...</p>;
@@ -203,7 +203,14 @@ export default function PostDetailClient({ id }: { id: number }) {
             <span>/{post.slug}</span>
           </div>
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Link
+            href={`/admin/blog/posts/${post.id}/edit`}
+            className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-semibold text-foreground transition hover:bg-background-alt"
+          >
+            <Pencil className="h-4 w-4" />
+            Edit post
+          </Link>
           <button
             type="button"
             onClick={() => setTab("comments")}
@@ -240,16 +247,19 @@ export default function PostDetailClient({ id }: { id: number }) {
         )}
         <div className="space-y-5 p-6">
           <p className="text-base text-foreground-muted">{post.excerpt}</p>
-          {post.tags && (
+          {(Array.isArray(post.tags) ? post.tags : []).length > 0 && (
             <div className="flex flex-wrap gap-2">
-              {post.tags.split(",").map((tag) => tag.trim()).filter(Boolean).map((tag) => (
-                <span key={tag} className="rounded-full bg-background-alt px-2.5 py-1 text-xs font-medium text-foreground-muted">
-                  {tag}
+              {(Array.isArray(post.tags) ? post.tags : []).map((tag) => (
+                <span
+                  key={tag.id}
+                  className="rounded-full border border-secondary/20 bg-secondary/10 px-2.5 py-1 text-xs font-medium text-secondary"
+                >
+                  {tag.name}
                 </span>
               ))}
             </div>
           )}
-          <article className="published-content max-w-none" dangerouslySetInnerHTML={{ __html: content }} />
+          <PublishedRichContent markdown={post.content} keyPrefix="admin-blog-post" />
         </div>
       </DocsPanel>
 

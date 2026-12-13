@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import useAuthStore from "../stores/auth.store";
+import { getPostLoginRedirectPath } from "../utils/user";
 import AuthLoading from "./AuthLoading";
 
 interface GuestGuardProps {
@@ -23,14 +24,13 @@ export default function GuestGuard({ children }: GuestGuardProps) {
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isInitialized = useAuthStore((s) => s.isInitialized);
-  const isAdmin = user?.is_admin ?? false;
 
   useEffect(() => {
     if (!isInitialized) return;
     if (isAuthenticated) {
-      router.replace(isAdmin ? "/admin" : "/");
+      router.replace(getPostLoginRedirectPath(user));
     }
-  }, [isAuthenticated, isAdmin, isInitialized, router]);
+  }, [isAuthenticated, user, isInitialized, router]);
 
   if (!isInitialized) return <AuthLoading />;
   if (isAuthenticated) return <AuthLoading />; // show loader while redirect happens

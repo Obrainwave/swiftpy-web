@@ -84,7 +84,7 @@ export function splitPublishedHtmlBlocks(html: string): PublishedHtmlSegment[] {
   const segments: PublishedHtmlSegment[] = [];
   const calloutOpenRegex = /<div\b([^>]*\bdata-callout\b[^>]*)>/gi;
   const codeBlockRegex =
-    /<pre[^>]*><code(?:\s+[^>]*class="[^"]*\blanguage-([^"\s]+)[^"]*"[^>]*)?>([\s\S]*?)<\/code><\/pre>/gi;
+    /<pre([^>]*)><code([^>]*)>([\s\S]*?)<\/code><\/pre>/gi;
 
   let cursor = 0;
 
@@ -155,7 +155,18 @@ export function splitPublishedHtmlBlocks(html: string): PublishedHtmlSegment[] {
         }
       }
 
-      const rawLang = (nextCode[1] || "plaintext").trim();
+      const preAttrs = nextCode[1] ?? "";
+      const codeAttrs = nextCode[2] ?? "";
+      const classAttr = readTagAttribute(codeAttrs, "class") ?? "";
+      const langFromClass = classAttr.match(/\blanguage-([^\s]+)/i)?.[1] ?? "";
+      const langFromCodeAttr = readTagAttribute(codeAttrs, "data-language");
+      const langFromPreAttr = readTagAttribute(preAttrs, "data-language");
+      const rawLang = (
+        langFromClass ||
+        langFromCodeAttr ||
+        langFromPreAttr ||
+        "plaintext"
+      ).trim();
       const label =
         rawLang === "python"
           ? "Python"
@@ -167,7 +178,7 @@ export function splitPublishedHtmlBlocks(html: string): PublishedHtmlSegment[] {
         kind: "code",
         language: rawLang,
         label,
-        code: decodeHtmlEntities(nextCode[2]).replace(/\n$/, ""),
+        code: decodeHtmlEntities(nextCode[3]).replace(/\n$/, ""),
       });
 
       cursor = nextCode.index + nextCode[0].length;

@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SwiftPY — The Modern Python Framework for Builders",
+  title: "SwiftPY - The Modern Python Framework for Builders",
   description:
     "Fast. Powerful. Developer-Friendly. Build modern applications with confidence using SwiftPY.",
   icons: {

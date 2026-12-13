@@ -10,7 +10,7 @@ import axios from "axios";
  */
 const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8888/v1",
-  timeout: 15_000,
+  timeout: 30_000,
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",

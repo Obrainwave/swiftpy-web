@@ -33,13 +33,15 @@ class AuthService:
         if not password_ok:
             raise AuthenticationError("Invalid email or password.")
 
+        from app.helpers.helpers import serialize_auth_user
+
         tokens = self.jwt.issue_token_pair(
             subject=user.id,
             user=user,
         )
         return {
             **tokens,
-            "user": user.to_dict(),  # omits "password" via User.__hidden__
+            "user": await serialize_auth_user(user),
         }
 
     async def refresh(self, refresh_token: str) -> dict[str, Any]:
@@ -55,8 +57,10 @@ class AuthService:
         if user is None:
             raise AuthenticationError("Invalid or expired refresh token.")
 
+        from app.helpers.helpers import serialize_auth_user
+
         return {
             **tokens,
-            "user": user.to_dict(),
+            "user": await serialize_auth_user(user),
         }
         

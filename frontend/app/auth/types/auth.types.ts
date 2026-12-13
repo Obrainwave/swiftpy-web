@@ -1,5 +1,24 @@
 // ─── User ────────────────────────────────────────────────────────────────────
 
+export interface AuthorProfileSummary {
+  id?: number;
+  user_id?: number;
+  name?: string;
+  display_name?: string;
+  specialty?: string;
+  bio?: string;
+  display_picture?: string | null;
+  is_verified?: boolean;
+  notify_comments?: boolean;
+  notify_followers?: boolean;
+  github_url?: string | null;
+  linkedin_url?: string | null;
+  twitter_url?: string | null;
+  website_url?: string | null;
+  youtube_url?: string | null;
+  facebook_url?: string | null;
+}
+
 export interface AuthUser {
   id: number;
   name: string;
@@ -7,6 +26,8 @@ export interface AuthUser {
   username?: string;
   phone?: string;
   is_admin: boolean;
+  is_author?: boolean;
+  author?: AuthorProfileSummary | null;
   address?: string;
   country?: string;
   created_at?: string;

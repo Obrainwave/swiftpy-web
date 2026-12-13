@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from swiftpy.database.orm import BelongsTo, HasMany, Model
+
 from app.models.user import User
-from swiftpy.database.orm import Model, BelongsTo
 
 
 class Author(Model):
@@ -25,7 +26,16 @@ class Author(Model):
     website_url: str | None
     youtube_url: str | None
     facebook_url: str | None
+    is_verified: bool
+    notify_comments: bool
+    notify_followers: bool
+    free_subscriptions_enabled: bool
+    paid_subscriptions_enabled: bool
+    paid_enabled_at: datetime | None
     created_at: datetime
     updated_at: datetime
-    
+
     user = BelongsTo(User, foreign_key="user_id")
+    followers = HasMany("AuthorFollower", foreign_key="author_id")
+    subscriptions = HasMany("AuthorSubscription", foreign_key="author_id")
+    posts = HasMany("BlogPost", foreign_key="author_id", local_key="user_id")

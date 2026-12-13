@@ -47,6 +47,15 @@ export async function resolve(specifier, context, nextResolve) {
     };
   }
 
+  if (specifier === "next/image") {
+    return {
+      shortCircuit: true,
+      url: pathToFileURL(
+        path.join(ROOT_DIR, "tests", "mocks", "next-image.tsx"),
+      ).href,
+    };
+  }
+
   if (specifier.startsWith("@/")) {
     const resolved = resolveFileWithExtensions(
       path.join(ROOT_DIR, specifier.slice(2)),

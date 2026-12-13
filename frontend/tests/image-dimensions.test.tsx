@@ -18,6 +18,7 @@ import { ImageDimensionsFields } from "../app/components/form/ImageDimensionsFie
 import RichTextEditor from "../app/components/editor/RichTextEditor";
 import CategoriesClient from "../app/admin/blog/categories/CategoriesClient";
 import PostsClient from "../app/admin/blog/posts/PostsClient";
+import BlogPostForm from "../app/admin/blog/posts/components/BlogPostForm";
 import AuthorsClient from "../app/admin/users/authors/AuthorsClient";
 import GroupsClient from "../app/admin/docs/groups/GroupsClient";
 
@@ -203,6 +204,17 @@ describe("WebP Image Conversion & Optional Resize Dimensions", () => {
       has_previous_page: false,
     });
     queryClient.setQueryData(["admin-blog", "authors"], []);
+    queryClient.setQueryData(["admin-blog", "tags", "picker", ""], {
+      data: [],
+      current_page: 1,
+      per_page: 20,
+      total: 0,
+      last_page: 1,
+      from: null,
+      to: null,
+      has_more_pages: false,
+      has_previous_page: false,
+    });
     queryClient.setQueryData(["admin-blog-authors"], []);
     queryClient.setQueryData(["admin-authors"], []);
     queryClient.setQueryData(["admin-docs", "versions"], [
@@ -257,19 +269,23 @@ describe("WebP Image Conversion & Optional Resize Dimensions", () => {
       1
     );
 
-    // 3. PostsClient New post modal (has independent thumbnail & feature image dimension pairs)
+    // 3. PostsClient links to dedicated Create page & BlogPostForm has independent thumbnail & feature image dimension pairs
     await renderComponent(
       <QueryClientProvider client={queryClient}>
         <PostsClient />
       </QueryClientProvider>
     );
-    const addPostBtn = Array.from(document.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("New post")
+    const addPostLink = Array.from(document.querySelectorAll("a")).find((a) =>
+      a.textContent?.includes("New post")
     );
-    assert.ok(addPostBtn);
-    await act(async () => {
-      addPostBtn.click();
-    });
+    assert.ok(addPostLink);
+    assert.equal(addPostLink.getAttribute("href"), "/admin/blog/posts/create");
+
+    await renderComponent(
+      <QueryClientProvider client={queryClient}>
+        <BlogPostForm mode="create" />
+      </QueryClientProvider>
+    );
     assert.equal(
       document.querySelectorAll("input[placeholder='Original width']").length,
       2

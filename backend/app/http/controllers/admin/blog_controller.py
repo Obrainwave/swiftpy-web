@@ -1,16 +1,17 @@
 from __future__ import annotations
 
+from app.services.admin.blog_tag_service import BlogTagService
 from swiftpy.http.request import Request
 from swiftpy.http.response import Response
 
-from app.helpers.helpers import parse_pagination_params, success
+from app.helpers.helpers import parse_optional_bool, parse_pagination_params, success
 from app.http.requests.admin.blog_request import (
     BlogCategoryCreateRequest,
     BlogCategoryUpdateRequest,
     BlogCommentCreateRequest,
     BlogCommentUpdateRequest,
     BlogPostCreateRequest,
-    BlogPostUpdateRequest,
+    BlogPostUpdateRequest, BlogTagCreateRequest, BlogTagUpdateRequest,
 )
 from app.services.admin.blog_category_service import BlogCategoryService
 from app.services.admin.blog_comment_service import BlogCommentService
@@ -143,3 +144,44 @@ class BlogController:
     async def delete_comment(self, comment_id: int, service: BlogCommentService) -> Response:
         result = await service.delete_blog_comment(comment_id)
         return success("Blog comment deleted successfully", result)
+    
+    async def tags(self, request: Request, service: BlogTagService) -> Response:
+        page, per_page = parse_pagination_params(
+            request.query_params, default_per_page=20
+        )
+        search = request.query_params.get("search", "")
+        is_active = parse_optional_bool(request.query_params.get("is_active"))
+        tags = await service.paginate_blog_tags(
+            page=page,
+            per_page=per_page,
+            search=search,
+            is_active=is_active,
+        )
+        return success("Blog tags fetched successfully", tags)
+
+    async def get_tag(self, tag_id: int, service: BlogTagService) -> Response:
+        tag = await service.get_blog_tag(tag_id)
+        return success("Blog tag fetched successfully", tag)
+
+    async def create_tag(
+        self, form: BlogTagCreateRequest, service: BlogTagService
+    ) -> Response:
+        tag = await service.create_blog_tag(
+            form.validated()
+        )
+        return success("Blog tag created successfully", tag)
+
+    async def update_tag(
+        self,
+        tag_id: int,
+        form: BlogTagUpdateRequest,
+        service: BlogTagService,
+    ) -> Response:
+        tag = await service.update_blog_tag(
+            tag_id, form.validated()
+        )
+        return success("Blog tag updated successfully", tag)
+
+    async def delete_tag(self, tag_id: int, service: BlogTagService) -> Response:
+        result = await service.delete_blog_tag(tag_id)
+        return success("Blog tag deleted successfully", result)

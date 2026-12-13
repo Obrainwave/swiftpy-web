@@ -1,4 +1,6 @@
-export type BlogPostStatus = "draft" | "published" | "archived";
+export type BlogPostStatus = "draft" | "scheduled" | "published" | "archived";
+export type PostVisibility = "everyone" | "subscribers" | "paid_subscribers";
+export type PostCommentPolicy = "everyone" | "subscribers" | "none";
 
 export interface BlogCategory {
   id: number;
@@ -27,23 +29,49 @@ export interface BlogCategoryPayload {
   height?: number | null;
 }
 
+export interface BlogTag {
+  id: number;
+  name: string;
+  slug: string;
+  is_active: boolean;
+  posts_count?: number;
+  created_at: string;
+  updated_at: string;
+  post_tags?: unknown[];
+}
+
+export interface BlogTagPayload {
+  name: string;
+  slug: string;
+  is_active: boolean;
+}
+
 export interface BlogPost {
   id: number;
   title: string;
+  subtitle?: string | null;
   slug: string;
-  blog_category_id: number;
+  blog_category_id: number | null;
   author_id: number;
   excerpt: string;
   content: string;
   sort_order: number;
   views: number | null;
-  tags: string | null;
+  tags?: BlogTag[];
   canonical_url: string | null;
   meta_title: string | null;
   meta_description: string | null;
   thumbnail: string | null;
   image: string | null;
+  visibility?: PostVisibility;
+  comment_policy?: PostCommentPolicy;
   status: BlogPostStatus;
+  scheduled_at?: string | null;
+  published_at?: string | null;
+  email_sent_at?: string | null;
+  likes_count?: number;
+  bookmarks_count?: number;
+  comments_count?: number;
   created_at: string;
   updated_at: string;
   author?: { id?: number; name?: string; email?: string } | null;
@@ -77,13 +105,14 @@ export interface BlogAuthorOption {
 
 export interface BlogPostPayload {
   title: string;
+  subtitle?: string | null;
   slug: string;
-  blog_category_id: number;
+  blog_category_id: number | null;
   author_id: number | null;
   excerpt: string;
   content: string;
   sort_order: number;
-  tags: string | null;
+  tag_ids: number[];
   canonical_url: string | null;
   meta_title: string | null;
   meta_description: string | null;
@@ -95,7 +124,10 @@ export interface BlogPostPayload {
   thumbnailHeight?: number | null;
   imageWidth?: number | null;
   imageHeight?: number | null;
+  visibility?: PostVisibility;
+  comment_policy?: PostCommentPolicy;
   status: BlogPostStatus;
+  scheduled_at?: string | null;
 }
 
 export interface BlogComment {

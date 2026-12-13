@@ -60,9 +60,8 @@ export default function LoginForm() {
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           {/* Left Column: Welcome Back Banner & Socials */}
           <div className="lg:col-span-7 flex flex-col items-start text-left space-y-6">
-            <h1 className="text-5xl sm:text-6xl lg:text-[72px] font-black text-white tracking-tight leading-[0.98] drop-shadow-md">
-              Welcome <br />
-              Back
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-[0.98] drop-shadow-md">
+              Welcome Back
             </h1>
 
             <p className="text-sm sm:text-base text-white/85 max-w-md font-normal leading-relaxed drop-shadow-xs">

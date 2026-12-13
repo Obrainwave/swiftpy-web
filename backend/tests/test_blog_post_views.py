@@ -72,6 +72,7 @@ class BlogPostViewTests(unittest.IsolatedAsyncioTestCase):
         ):
             await restored.handle()
 
+        assert create.await_args is not None
         data = create.await_args.args[0]
         self.assertEqual(data["blog_post_id"], 7)
         self.assertEqual(data["ip_address"], "1.2.3.4")

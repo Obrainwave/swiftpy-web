@@ -1,13 +1,16 @@
 from __future__ import annotations
 
-from app.schemas.admin.docs import DocCreate, DocUpdate
+from collections.abc import Mapping
 from typing import Any
-from app.models.doc import Doc
+
 from swiftpy import NotFoundError, ValidationException
 from swiftpy.auth import auth
 from swiftpy.filesystem import UploadedFile
-from app.repositories.admin.doc_repository import DocRepository
+
+from app.models.doc import Doc
 from app.repositories.admin.doc_group_repository import DocGroupRepository
+from app.repositories.admin.doc_repository import DocRepository
+from app.schemas.admin.docs import DocCreate, DocUpdate
 from app.services.admin.image_uploads import (
     MAX_UPLOAD_IMAGE_DIMENSION,
     parse_optional_dimension,
@@ -39,30 +42,38 @@ class DocService:
         
         return docs
     
-    async def create_doc(self, data: DocCreate) -> Doc:
+    async def create_doc(self, data: dict[str, Any] | DocCreate) -> Doc:
         """Create a new doc content."""
-        group = await self.group.get_doc_group(data.doc_group_id) 
-        
-        data.created_by = auth().user().id   
-        data.doc_version_id = group.doc_version_id
-      
-        doc = await self.repo.create_doc(data)
-        
-        return doc
-    
-    async def update_doc(self, doc_id: int, data: dict[str, Any]) -> Doc:
+        payload = dict(data) if isinstance(data, Mapping) else data.model_dump()
+        group = await self.group.get_doc_group(int(payload["doc_group_id"]))
+
+        payload["created_by"] = auth().user().id
+        payload["doc_version_id"] = group.doc_version_id
+        if payload.get("sort_order") is None:
+            payload["sort_order"] = 0
+        if payload.get("is_active") is None:
+            payload["is_active"] = True
+
+        return await self.repo.create_doc(payload)
+
+    async def update_doc(
+        self, doc_id: int, data: dict[str, Any] | DocUpdate
+    ) -> Doc:
         """Update an existing doc content."""
+        payload = dict(data) if isinstance(data, Mapping) else data.model_dump(exclude_unset=True)
         doc = await self.repo.get_doc(doc_id)
         if not doc:
             raise NotFoundError("Documentation content not found")
-        
-        if "doc_group_id" in data and data["doc_group_id"] is not None:
-            group = await self.group.get_doc_group(data["doc_group_id"]) 
-            data["doc_version_id"] = group.doc_version_id
-       
-        doc = await self.repo.update_doc(doc_id, data)
-        
-        return doc
+
+        if "doc_group_id" in payload and payload["doc_group_id"] is not None:
+            group = await self.group.get_doc_group(int(payload["doc_group_id"]))
+            payload["doc_version_id"] = group.doc_version_id
+        if "sort_order" in payload and payload["sort_order"] is None:
+            payload["sort_order"] = 0
+        if "is_active" in payload and payload["is_active"] is None:
+            payload.pop("is_active", None)
+
+        return await self.repo.update_doc(doc_id, payload)
     
     async def delete_doc(self, doc_id: int) -> bool:
         """Delete an existing doc content."""
