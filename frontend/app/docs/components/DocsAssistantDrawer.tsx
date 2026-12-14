@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import { isAxiosError } from "axios";
 import { LoaderCircle, MessageSquare, Send, Sparkles, Trash2, X } from "lucide-react";
-import apiClient from "@/app/api/api-client";
+import apiClient from "@/app/api/interceptor";
 import { getApiErrorMessage } from "@/app/api/error";
 import useAuthStore from "@/app/auth/stores/auth.store";
 import { markdownToHtml } from "@/lib/editor/markdown";

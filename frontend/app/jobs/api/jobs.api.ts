@@ -1,4 +1,4 @@
-import apiClient from "@/app/api/api-client";
+import apiClient from "@/app/api/interceptor";
 import type {
   JobApiResponse,
   PublicJob,

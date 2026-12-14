@@ -1,9 +1,18 @@
-import type { InternalAxiosRequestConfig, AxiosResponse, AxiosError } from "axios";
+import axios, {
+  type InternalAxiosRequestConfig,
+  type AxiosResponse,
+  type AxiosError,
+} from "axios";
 import apiClient from "./api-client";
 import { enrichAxiosError } from "./error";
 import useAuthStore from "../auth/stores/auth.store";
 import type { ApiResponse, RefreshResponse } from "../auth/types/auth.types";
-import { isAuthUser, readStoredAuthUser } from "../auth/utils/user";
+import {
+  getAuthStorage,
+  isAuthUser,
+  readStoredAuthUser,
+  readStoredRefreshToken,
+} from "../auth/utils/user";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -18,6 +27,8 @@ interface RetryableConfig extends InternalAxiosRequestConfig {
 }
 
 // ─── Single-flight refresh state ──────────────────────────────────────────────
+
+const REFRESH_LOCK_NAME = "swiftpy_auth_refresh";
 
 let isRefreshing = false;
 let inFlightRefresh: Promise<RefreshResponse> | null = null;
@@ -38,16 +49,51 @@ function rejectApiError(error: unknown): Promise<never> {
   return Promise.reject(enrichAxiosError(error));
 }
 
-function getStoredRefreshToken(): string | null {
-  const storeToken = useAuthStore.getState().refreshToken;
-  if (storeToken) return storeToken;
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("swiftpy_refresh_token");
+function getErrorStatus(error: unknown): number | undefined {
+  if (axios.isAxiosError(error)) {
+    return error.response?.status;
+  }
+  if (typeof error === "object" && error !== null && "response" in error) {
+    const response = (error as { response?: { status?: unknown } }).response;
+    return typeof response?.status === "number" ? response.status : undefined;
+  }
+  return undefined;
 }
 
 /**
- * Refresh the JWT pair with a shared single-flight lock so startup hydration
- * and concurrent interceptor retries never double-consume a rotated refresh token.
+ * Return true only when the refresh token is definitively rejected or absent,
+ * preserving the stored refresh token across transient 5xx/network outages.
+ */
+export function isTerminalRefreshFailure(error: unknown): boolean {
+  if (error instanceof Error && error.message === "No refresh token available") {
+    return true;
+  }
+  const status = getErrorStatus(error);
+  return status === 400 || status === 401 || status === 403 || status === 422;
+}
+
+function getStoredRefreshToken(): string | null {
+  // Always prefer localStorage so rotations or logouts from another tab take effect immediately.
+  if (getAuthStorage()) {
+    return readStoredRefreshToken();
+  }
+  return useAuthStore.getState().refreshToken;
+}
+
+async function withCrossTabRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.locks?.request === "function"
+  ) {
+    return navigator.locks.request(REFRESH_LOCK_NAME, task);
+  }
+  return task();
+}
+
+/**
+ * Refresh the JWT pair with both an in-tab single-flight promise and a cross-tab
+ * Web Lock so startup hydration, concurrent 401 retries, and multiple browser tabs
+ * never double-consume a rotated refresh token.
  */
 export async function refreshAuthSession(
   explicitRefreshToken?: string
@@ -56,37 +102,50 @@ export async function refreshAuthSession(
     return inFlightRefresh;
   }
 
-  const refreshToken = explicitRefreshToken ?? getStoredRefreshToken();
-  if (!refreshToken) {
-    throw new Error("No refresh token available");
-  }
+  const hadStorageTokenBeforeLock = Boolean(readStoredRefreshToken());
 
   isRefreshing = true;
-  inFlightRefresh = apiClient
-    .post<ApiResponse<RefreshResponse>>("/api/auth/refresh", {
-      refresh_token: refreshToken,
-    })
-    .then(({ data: response }) => {
-      const payload = response.data;
-      const store = useAuthStore.getState();
-      const resolvedUser = isAuthUser(payload.user)
-        ? payload.user
-        : isAuthUser(store.user)
-          ? store.user
-          : readStoredAuthUser();
+  inFlightRefresh = withCrossTabRefreshLock(async () => {
+    const latestStoredToken = getStoredRefreshToken();
+    const refreshToken =
+      latestStoredToken ??
+      (hadStorageTokenBeforeLock ? null : (explicitRefreshToken ?? null));
 
-      if (resolvedUser) {
-        store.setSession(resolvedUser, payload.access_token, payload.refresh_token);
-      } else {
-        store.setTokens(payload.access_token, payload.refresh_token);
+    if (!refreshToken) {
+      throw new Error("No refresh token available");
+    }
+
+    const { data: response } = await apiClient.post<ApiResponse<RefreshResponse>>(
+      "/api/auth/refresh",
+      {
+        refresh_token: refreshToken,
       }
+    );
 
+    const payload = response.data;
+    const store = useAuthStore.getState();
+    const resolvedUser = isAuthUser(payload.user)
+      ? payload.user
+      : isAuthUser(store.user)
+        ? store.user
+        : readStoredAuthUser();
+
+    if (resolvedUser) {
+      store.setSession(resolvedUser, payload.access_token, payload.refresh_token);
+    } else {
+      store.setTokens(payload.access_token, payload.refresh_token);
+    }
+
+    return payload;
+  })
+    .then((payload) => {
       processQueue(null, payload.access_token);
       return payload;
     })
     .catch((err) => {
-      processQueue(err, null);
-      throw err;
+      const enriched = enrichAxiosError(err);
+      processQueue(enriched, null);
+      throw enriched;
     })
     .finally(() => {
       isRefreshing = false;
@@ -114,6 +173,10 @@ function isAdminClaimDenied(error: AxiosError): boolean {
 
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    if (config.url?.includes("/auth/refresh")) {
+      return config;
+    }
+
     const token = useAuthStore.getState().accessToken;
     if (token) {
       config.headers = config.headers ?? {};
@@ -141,9 +204,11 @@ apiClient.interceptors.response.use(
       return rejectApiError(error);
     }
 
-    // Never retry the refresh endpoint itself — let callers clear session cleanly.
+    // Never retry the refresh endpoint itself — clear session only on terminal auth failures.
     if (originalRequest.url?.includes("/auth/refresh")) {
-      useAuthStore.getState().clearAuth();
+      if (isTerminalRefreshFailure(error)) {
+        useAuthStore.getState().clearAuth();
+      }
       return rejectApiError(error);
     }
 
@@ -184,17 +249,19 @@ apiClient.interceptors.response.use(
       }
       return apiClient(originalRequest);
     } catch (refreshError) {
-      useAuthStore.getState().clearAuth();
+      if (isTerminalRefreshFailure(refreshError)) {
+        useAuthStore.getState().clearAuth();
 
-      if (
-        typeof window !== "undefined" &&
-        window.location.pathname.startsWith("/admin")
-      ) {
-        const returnTo = encodeURIComponent(
-          `${window.location.pathname}${window.location.search}`
-        );
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.href = `/auth/login?returnTo=${returnTo}`;
+        if (
+          typeof window !== "undefined" &&
+          window.location.pathname.startsWith("/admin")
+        ) {
+          const returnTo = encodeURIComponent(
+            `${window.location.pathname}${window.location.search}`
+          );
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          window.location.href = `/auth/login?returnTo=${returnTo}`;
+        }
       }
 
       return rejectApiError(refreshError);

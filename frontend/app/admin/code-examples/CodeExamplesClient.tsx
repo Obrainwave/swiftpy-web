@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { ExternalLink, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ExternalLink, Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import {
   DocsError,
   DocsFieldError,
@@ -22,6 +22,12 @@ import {
   DOC_GROUP_ICON_OPTIONS,
   getDocGroupIcon,
 } from "@/lib/docs/group-icons";
+import {
+  DocsCodeBlockPreviewField,
+  DocsRichContentField,
+} from "@/app/admin/docs/components/DocsContentPreview";
+import { PublishedCodeBlock } from "@/app/components/editor/PublishedCodeBlock";
+import { PublishedRichContent } from "@/app/components/editor/PublishedRichContent";
 import RichTextEditor from "@/app/components/editor/RichTextEditor";
 import { GradientButton } from "@/app/components/utils";
 
@@ -42,6 +48,7 @@ export default function CodeExamplesClient() {
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CodeExample | null>(null);
+  const [previewing, setPreviewing] = useState<CodeExample | null>(null);
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
   const [content, setContent] = useState("");
@@ -199,16 +206,21 @@ export default function CodeExamplesClient() {
                           <span className="mt-0.5 rounded-lg bg-primary/10 p-2 text-primary">
                             <ExampleIcon className="h-4 w-4" />
                           </span>
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <p className="truncate font-semibold text-foreground">
                               {example.title}
                             </p>
                             <p className="mt-1 truncate text-xs text-foreground-muted">
                               {example.slug}
                             </p>
-                            <pre className="mt-2 max-w-md overflow-hidden text-ellipsis whitespace-pre font-mono text-xs text-foreground-muted">
-                              {example.code}
-                            </pre>
+                            <PublishedCodeBlock
+                              snippet={{
+                                language: "python",
+                                label: "Python",
+                                code: example.code,
+                              }}
+                              className="!my-2 max-w-xl [&_pre]:max-h-40 [&_pre]:overflow-y-auto [&_pre]:px-3.5 [&_pre]:py-3 [&_pre]:text-xs"
+                            />
                           </div>
                         </div>
                       </td>
@@ -235,6 +247,14 @@ export default function CodeExamplesClient() {
                       </td>
                       <td className="px-5 py-4">
                         <div className="flex justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewing(example)}
+                            aria-label={`Preview ${example.title}`}
+                            className="rounded-lg p-2 text-foreground-muted transition hover:bg-background-alt hover:text-foreground"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => openForm(example)}
@@ -364,9 +384,19 @@ export default function CodeExamplesClient() {
               </select>
               <DocsFieldError message={fieldErrors.doc_id} />
             </label>
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium">Code <span className="text-red-500">*</span></span>
+            <DocsCodeBlockPreviewField
+              key={`code-field-${editing?.id ?? "new"}`}
+              label={
+                <>
+                  Code <span className="text-red-500">*</span>
+                </>
+              }
+              htmlFor="code-example-code-input"
+              code={code}
+              error={fieldErrors.code ?? (codeError || undefined)}
+            >
               <textarea
+                id="code-example-code-input"
                 required
                 rows={12}
                 value={code}
@@ -377,20 +407,23 @@ export default function CodeExamplesClient() {
                 className={`${inputClassName} min-h-56 resize-y font-mono text-xs leading-relaxed`}
                 placeholder={"from swiftpy.http.router import Router\n\nrouter = Router()"}
               />
-              <DocsFieldError
-                message={fieldErrors.code ?? (codeError || undefined)}
-              />
-            </label>
-            <div className="space-y-1.5">
-              <span className="text-sm font-medium">Content (optional)</span>
+            </DocsCodeBlockPreviewField>
+            <DocsRichContentField
+              key={`content-field-${editing?.id ?? "new"}`}
+              label="Content (optional)"
+              labelId="code-example-content-label"
+              value={content}
+              keyPrefix={`code-example-form-content-${editing?.id ?? "new"}`}
+              emptyMessage="Add an explanation to preview how it renders on the Docs page."
+              error={fieldErrors.content}
+            >
               <RichTextEditor
                 key={`code-example-content-${editing?.id ?? "new"}`}
                 value={content}
                 onChange={setContent}
                 placeholder="Add an explanation or notes for this code example..."
               />
-              <DocsFieldError message={fieldErrors.content} />
-            </div>
+            </DocsRichContentField>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-1.5">
                 <span className="text-sm font-medium">GitHub URL</span>
@@ -420,6 +453,69 @@ export default function CodeExamplesClient() {
               pending={createExample.isPending || updateExample.isPending}
             />
           </form>
+        </DocsModal>
+      )}
+      {previewing && (
+        <DocsModal
+          title={previewing.title}
+          onClose={() => setPreviewing(null)}
+          wide
+        >
+          <div className="space-y-6 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
+                <code className="rounded-md bg-background-alt px-2 py-0.5 font-mono text-foreground">
+                  {previewing.slug}
+                </code>
+                <span className="rounded-full bg-background-alt px-2.5 py-0.5 font-medium">
+                  {previewing.is_active ? "Active" : "Inactive"}
+                </span>
+                {previewing.github_url && (
+                  <a
+                    href={previewing.github_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                  >
+                    GitHub <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = previewing;
+                  setPreviewing(null);
+                  openForm(target);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background-alt px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-primary/40"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edit example
+              </button>
+            </div>
+
+            <PublishedCodeBlock
+              snippet={{
+                language: "python",
+                label: "Python",
+                code: previewing.code,
+              }}
+              className="!my-0"
+            />
+
+            {previewing.content?.trim() && (
+              <div className="space-y-3 border-t border-border pt-5">
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground-muted">
+                  Explanation
+                </h3>
+                <PublishedRichContent
+                  markdown={previewing.content}
+                  keyPrefix={`admin-code-example-${previewing.id}`}
+                />
+              </div>
+            )}
+          </div>
         </DocsModal>
       )}
     </div>

@@ -138,17 +138,17 @@ class CodeMirrorBlockNodeView implements NodeView {
 
     this.dom = document.createElement("div");
     this.dom.className =
-      "my-4 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 text-slate-100";
+      "my-4 overflow-hidden rounded-xl border border-border bg-surface text-foreground shadow-2xs";
     this.dom.setAttribute("contenteditable", "false");
 
     const header = document.createElement("div");
     header.className =
-      "flex items-center justify-between gap-2 border-b border-slate-700 px-3 py-2";
+      "flex items-center justify-between gap-2 border-b border-border bg-background-alt/70 px-4 py-2.5";
 
     this.selectEl = document.createElement("select");
     this.selectEl.setAttribute("aria-label", "Code block language");
     this.selectEl.className =
-      "rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-xs text-slate-200 outline-none focus:border-primary";
+      "rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground outline-none focus:border-primary";
 
     const initialLanguage = (node.attrs.language as string) || "plaintext";
     for (const language of codeLanguages) {
@@ -165,7 +165,7 @@ class CodeMirrorBlockNodeView implements NodeView {
     continueBtn.type = "button";
     continueBtn.title = "Insert paragraph below (Ctrl/Cmd + Enter)";
     continueBtn.className =
-      "inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-xs text-slate-200 transition hover:bg-slate-700";
+      "inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground-muted transition hover:border-foreground/25 hover:text-foreground";
     continueBtn.textContent = "Continue below";
     continueBtn.addEventListener("click", () => {
       this.exitBlockBelow();
@@ -176,7 +176,7 @@ class CodeMirrorBlockNodeView implements NodeView {
     removeBtn.setAttribute("aria-label", "Remove code block");
     removeBtn.title = "Remove code block";
     removeBtn.className =
-      "inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-xs text-slate-300 transition hover:border-red-500/60 hover:text-red-300";
+      "inline-flex items-center justify-center rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground-muted transition hover:border-red-500/60 hover:text-red-500";
     removeBtn.textContent = "Remove";
     removeBtn.addEventListener("click", () => {
       this.removeBlock();
@@ -199,17 +199,21 @@ class CodeMirrorBlockNodeView implements NodeView {
           EditorView.theme({
             "&": {
               minHeight: "8rem",
-              backgroundColor: "#111827",
-              color: "#e5e7eb",
+              backgroundColor: "var(--surface)",
+              color: "var(--foreground)",
             },
             ".cm-content": {
               fontFamily: "var(--font-geist-mono), monospace",
               padding: "0.85rem 1rem",
+              caretColor: "var(--foreground)",
+            },
+            ".cm-cursor": {
+              borderLeftColor: "var(--foreground)",
             },
             ".cm-gutters": {
-              backgroundColor: "#111827",
-              color: "#6b7280",
-              border: "none",
+              backgroundColor: "var(--background-alt)",
+              color: "var(--foreground-muted)",
+              borderRight: "1px solid var(--border)",
             },
             "&.cm-focused": { outline: "none" },
           }),

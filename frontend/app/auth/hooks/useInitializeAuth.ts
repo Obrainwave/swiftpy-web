@@ -2,9 +2,16 @@
 
 import { useEffect, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { refreshAuthSession } from "../../api/interceptor";
+import {
+  isTerminalRefreshFailure,
+  refreshAuthSession,
+} from "../../api/interceptor";
 import useAuthStore from "../stores/auth.store";
-import { isAuthUser, readStoredAuthUser } from "../utils/user";
+import {
+  isAuthUser,
+  readStoredAuthUser,
+  readStoredRefreshToken,
+} from "../utils/user";
 
 export const useInitializeAuth = (): void => {
   const initialized = useRef(false);
@@ -23,18 +30,23 @@ export const useInitializeAuth = (): void => {
 
     const initialize = async (): Promise<void> => {
       try {
-        const refreshToken = localStorage.getItem("swiftpy_refresh_token");
+        const refreshToken = readStoredRefreshToken();
         if (!refreshToken) return;
 
         const cachedUser = readStoredAuthUser();
         const tokens = await refreshSession(refreshToken);
         const user = isAuthUser(tokens.user) ? tokens.user : cachedUser;
 
-        if (!user) throw new Error("Unable to restore the authenticated user.");
+        if (!user) {
+          clearAuth();
+          return;
+        }
 
         setSession(user, tokens.access_token, tokens.refresh_token);
-      } catch {
-        clearAuth();
+      } catch (err) {
+        if (isTerminalRefreshFailure(err)) {
+          clearAuth();
+        }
       } finally {
         setInitialized(true);
       }

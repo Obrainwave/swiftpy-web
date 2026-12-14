@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Terminal } from "lucide-react";
 import { CheckIcon, CopyIcon } from "@/app/components/utils/Icons";
+import { renderHighlightedCodeLines } from "./codeHighlight";
 
 export interface PublishedCodeSnippet {
   language: string;
@@ -14,32 +15,6 @@ interface PublishedCodeBlockProps {
   snippet: PublishedCodeSnippet;
   className?: string;
 }
-
-const PYTHON_PURPLE_KEYWORDS = new Set([
-  "from",
-  "import",
-  "return",
-  "if",
-  "elif",
-  "else",
-  "for",
-  "while",
-  "in",
-  "not",
-  "and",
-  "or",
-  "as",
-  "with",
-  "try",
-  "except",
-  "raise",
-  "pass",
-  "None",
-  "True",
-  "False",
-]);
-
-const PYTHON_PRIMARY_KEYWORDS = new Set(["async", "await", "def", "class"]);
 
 function PythonLogoIcon() {
   return (
@@ -62,95 +37,6 @@ function PythonLogoIcon() {
   );
 }
 
-const PYTHON_TOKEN_REGEX =
-  /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(@[A-Za-z_][\w.]*)|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_]\w*\b)/gm;
-
-function renderHighlightedPythonLine(line: string, lineIndex: number) {
-  if (!line) {
-    return <div key={lineIndex} className="h-[1.65em]" />;
-  }
-
-  const tokens: React.ReactNode[] = [];
-  let lastIndex = 0;
-  let prevIdentifier: string | null = null;
-  let match: RegExpExecArray | null;
-
-  PYTHON_TOKEN_REGEX.lastIndex = 0;
-  while ((match = PYTHON_TOKEN_REGEX.exec(line)) !== null) {
-    if (match.index > lastIndex) {
-      tokens.push(line.slice(lastIndex, match.index));
-    }
-
-    const [full, comment, str, decorator, number, word] = match;
-
-    if (comment) {
-      tokens.push(
-        <span key={match.index} className="italic text-foreground-muted">
-          {comment}
-        </span>,
-      );
-    } else if (str) {
-      tokens.push(
-        <span
-          key={match.index}
-          className="text-emerald-600 dark:text-emerald-400"
-        >
-          {str}
-        </span>,
-      );
-    } else if (decorator) {
-      tokens.push(
-        <span key={match.index} className="font-medium text-secondary">
-          {decorator}
-        </span>,
-      );
-    } else if (number) {
-      tokens.push(
-        <span
-          key={match.index}
-          className="text-amber-600 dark:text-amber-400"
-        >
-          {number}
-        </span>,
-      );
-    } else if (word) {
-      let tokenClass = "text-foreground";
-      if (PYTHON_PURPLE_KEYWORDS.has(word)) {
-        tokenClass = "font-medium text-violet-600 dark:text-violet-400";
-      } else if (PYTHON_PRIMARY_KEYWORDS.has(word)) {
-        tokenClass = "font-semibold text-primary dark:text-rose-400";
-      } else if (
-        prevIdentifier === "def" ||
-        prevIdentifier === "class" ||
-        prevIdentifier === "import" ||
-        /^[A-Z]/.test(word)
-      ) {
-        tokenClass = "font-medium text-sky-600 dark:text-sky-400";
-      }
-      tokens.push(
-        <span key={match.index} className={tokenClass}>
-          {word}
-        </span>,
-      );
-      prevIdentifier = word;
-    } else {
-      tokens.push(full);
-    }
-
-    lastIndex = PYTHON_TOKEN_REGEX.lastIndex;
-  }
-
-  if (lastIndex < line.length) {
-    tokens.push(line.slice(lastIndex));
-  }
-
-  return (
-    <div key={lineIndex} className="whitespace-pre">
-      {tokens}
-    </div>
-  );
-}
-
 export function PublishedCodeBlock({
   snippet,
   className = "",
@@ -167,7 +53,6 @@ export function PublishedCodeBlock({
     }
   };
 
-  const lines = snippet.code.split("\n");
   const normalizedLang = snippet.language.toLowerCase();
   const isPython = normalizedLang === "python" || normalizedLang === "py";
 
@@ -210,19 +95,7 @@ export function PublishedCodeBlock({
 
       {/* Code Body */}
       <pre className="w-full max-w-full overflow-x-auto bg-surface p-4 sm:p-5 font-mono text-[13px] sm:text-[13.5px] leading-[1.7] text-foreground">
-        <code>
-          {isPython
-            ? lines.map((line, idx) => renderHighlightedPythonLine(line, idx))
-            : lines.map((line, idx) => (
-                <div key={idx} className="whitespace-pre">
-                  {line.startsWith("#") ? (
-                    <span className="italic text-foreground-muted">{line}</span>
-                  ) : (
-                    line || " "
-                  )}
-                </div>
-              ))}
-        </code>
+        <code>{renderHighlightedCodeLines(snippet.code, snippet.language)}</code>
       </pre>
     </div>
   );

@@ -3,7 +3,7 @@ import { Suspense, use } from "react";
 import BlogPostDetail from "../components/BlogPostDetail";
 
 export const metadata: Metadata = {
-  title: "Article — SwiftPY Blog",
+  title: "Article - SwiftPY Blog",
   description: "Read articles from the SwiftPY blog.",
 };
 

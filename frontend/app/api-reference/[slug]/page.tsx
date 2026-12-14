@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: ApiReferencePageProps): Promi
     (word) => word.charAt(0).toUpperCase() + word.slice(1)
   ).join(" ");
   return {
-    title: `${title} — API Reference — SwiftPY`,
+    title: `${title} - API Reference - SwiftPY`,
     alternates: { canonical: `/api-reference/${encodeURIComponent(slug)}` },
   };
 }

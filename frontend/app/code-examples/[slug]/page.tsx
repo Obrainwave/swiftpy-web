@@ -17,7 +17,7 @@ export async function generateMetadata({
     .join(" ");
 
   return {
-    title: `${title} — Code Examples — SwiftPY`,
+    title: `${title} - Code Examples - SwiftPY`,
     description: `View the SwiftPY ${title} code example and explanation.`,
     alternates: {
       canonical: `/code-examples/${encodeURIComponent(slug)}`,

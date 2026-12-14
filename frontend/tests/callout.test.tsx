@@ -577,7 +577,10 @@ describe("Callout Tiptap Extension, Markdown Pipeline & Published Rendering", ()
     assert.equal(docsHtml.includes('data-callout-type="warning"'), true);
     assert.equal(docsHtml.includes('role="note"'), true);
     assert.equal(docsHtml.includes('aria-hidden="true"'), true);
-    assert.equal(docsHtml.includes("chmod 600 .env"), true);
+    assert.equal(
+      docsHtml.replace(/<[^>]+>/g, "").includes("chmod 600 .env"),
+      true,
+    );
 
     // 2. Standalone PublishedContent server renderer (Shiki + sanitizeHtml)
     const publishedElement = await PublishedContent({ markdown });

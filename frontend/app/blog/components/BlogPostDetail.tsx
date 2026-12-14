@@ -182,7 +182,7 @@ export default function BlogPostDetail({ slug }: { slug: string }) {
 
   return (
     <div className="w-full bg-background">
-      <title>{`${post.title} — SwiftPY Blog`}</title>
+      <title>{`${post.title} - SwiftPY Blog`}</title>
       <div className="mx-auto max-w-7xl px-4 pt-4 pb-10 sm:px-6 lg:px-8">
         <Link
           href="/blog"

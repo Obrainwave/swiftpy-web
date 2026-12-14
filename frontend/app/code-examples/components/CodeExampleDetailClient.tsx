@@ -5,9 +5,9 @@ import { createElement, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { DocsCodeBlock } from "@/app/docs/components/DocsCodeBlock";
+import { PublishedRichContent } from "@/app/components/editor/PublishedRichContent";
 import { getPublicDocGroupsApi } from "@/app/docs/api/docs.api";
 import { getDocGroupIcon } from "@/lib/docs/group-icons";
-import { markdownToHtml } from "@/lib/editor/markdown";
 import { getPublicCodeExample } from "../api/code-examples.api";
 import type { PublicCodeExample } from "../types/code-example.type";
 import { CodeExamplesLayout } from "./CodeExamplesLayout";
@@ -57,10 +57,6 @@ export default function CodeExampleDetailClient({
     staleTime: 60_000,
   });
   const example = exampleQuery.data;
-  const explanationHtml = useMemo(
-    () => markdownToHtml(example?.content ?? ""),
-    [example?.content]
-  );
   const category = example
     ? getCategoryName(example, groupsQuery.data ?? [])
     : "";
@@ -156,14 +152,14 @@ export default function CodeExampleDetailClient({
           {example.content && (
             <section
               id="example-explanation"
-              className="published-content scroll-mt-24 mt-7 border-t border-border pt-5"
+              className="scroll-mt-24 mt-7 border-t border-border pt-5"
             >
               <h2 className="mb-3 text-xl font-bold text-foreground">
                 Explanation
               </h2>
-              <div
-                className="text-sm leading-7 text-foreground-muted"
-                dangerouslySetInnerHTML={{ __html: explanationHtml }}
+              <PublishedRichContent
+                markdown={example.content}
+                keyPrefix={`code-example-${example.slug}-explanation`}
               />
             </section>
           )}

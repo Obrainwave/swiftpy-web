@@ -30,7 +30,7 @@ export async function buildDocsRouteMetadata(
 
   if (!groupSlug) {
     return {
-      title: "Documentation — SwiftPY",
+      title: "Documentation - SwiftPY",
       description:
         "Explore SwiftPY documentation: getting started, core concepts, routing, ORM, migrations, queues, and more.",
       alternates: { canonical: "/docs" },
@@ -56,7 +56,7 @@ export async function buildDocsRouteMetadata(
       };
       const page = buildPageFromLiveGroupAndDoc(resolvedGroup, doc);
       const canonicalPath = `/docs/${encodeURIComponent(resolvedGroup.slug)}/${encodeURIComponent(page.slug || docSlug)}`;
-      const title = `${page.title} — ${resolvedGroup.name} — SwiftPY Documentation`;
+      const title = `${page.title} - ${resolvedGroup.name} - SwiftPY Documentation`;
       const description = page.heroDescription.slice(0, 160);
 
       return {
@@ -76,7 +76,7 @@ export async function buildDocsRouteMetadata(
   const group = await fetchPublicDocGroupBySlugServer(groupSlug);
   if (!group) {
     return {
-      title: `${docSlug ?? groupSlug} — Documentation — SwiftPY`,
+      title: `${docSlug ?? groupSlug} - Documentation - SwiftPY`,
       description: "Explore SwiftPY framework documentation.",
       alternates: {
         canonical: docSlug
@@ -92,8 +92,8 @@ export async function buildDocsRouteMetadata(
     : `/docs/${encodeURIComponent(group.slug)}`;
   const title =
     docSlug && page.slug
-      ? `${page.title} — ${group.name} — SwiftPY Documentation`
-      : `${group.name} — SwiftPY Documentation`;
+      ? `${page.title} - ${group.name} - SwiftPY Documentation`
+      : `${group.name} - SwiftPY Documentation`;
   const description = page.heroDescription.slice(0, 160);
 
   return {

@@ -74,7 +74,7 @@ export default function JobDetailClient({ slug }: { slug: string }) {
 
   return (
     <div className="w-full bg-background">
-      <title>{`${job.title} — Careers at SwiftPY`}</title>
+      <title>{`${job.title} - Careers at SwiftPY`}</title>
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <Link
           href="/#open-roles"

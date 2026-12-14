@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check, Copy } from "lucide-react";
 import { getPublicDocGroupsApi } from "@/app/docs/api/docs.api";
+import { PublishedCodeBlock } from "@/app/components/editor/PublishedCodeBlock";
+import { PublishedRichContent } from "@/app/components/editor/PublishedRichContent";
 import { addHeadingIds, markdownToHtml } from "@/lib/editor/markdown";
 import { getPublicApiReferences } from "../api/api-reference.api";
 import type { PublicApiReference } from "../types/api-reference.type";
@@ -39,23 +41,21 @@ function CopyButton({ value, label, buttonLabel = "Copy" }: { value: string; lab
 
 function MarkdownSection({ id, title, html }: { id: string; title: string; html: string }) {
   return (
-    <section id={id} className="scroll-mt-24">
+    <section id={id} className="scroll-mt-24 space-y-3">
       <h2 className="text-base font-bold text-foreground">{title}</h2>
-      <div className="published-content max-w-none overflow-x-auto text-sm text-foreground" dangerouslySetInnerHTML={{ __html: html }} />
+      <PublishedRichContent html={html} keyPrefix={`api-ref-${id}`} className="space-y-4 text-sm text-foreground" />
     </section>
   );
 }
 
 function QuickExample({ content, html }: { content: string; html: string }) {
   return (
-    <section id="quick-example" className="scroll-mt-24">
-      <h2 className="mb-2 text-base font-bold text-foreground">Quick example</h2>
-      <div className="rounded-lg border border-border bg-surface p-4">
-        <div className="flex justify-end text-foreground-muted">
-          <CopyButton value={content} label="example Markdown" buttonLabel="Copy Markdown" />
-        </div>
-        <div className="published-content max-w-none overflow-x-auto text-sm text-foreground" dangerouslySetInnerHTML={{ __html: html }} />
+    <section id="quick-example" className="scroll-mt-24 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-base font-bold text-foreground">Quick example</h2>
+        <CopyButton value={content} label="example Markdown" buttonLabel="Copy Markdown" />
       </div>
+      <PublishedRichContent html={html} keyPrefix="api-ref-quick-example" className="space-y-4 text-sm text-foreground" />
     </section>
   );
 }
@@ -147,10 +147,14 @@ export default function ApiReferenceClient({ slug }: { slug?: string }) {
               <section id="constructor" className="scroll-mt-24">
                 <h2 className="mb-2 text-base font-bold text-foreground">Constructor</h2>
                 {reference.constructor_signature && (
-                  <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-background-alt px-3 py-1">
-                    <code className="overflow-x-auto font-mono text-xs font-semibold text-primary">{reference.constructor_signature}</code>
-                    <CopyButton value={reference.constructor_signature} label="constructor signature" />
-                  </div>
+                  <PublishedCodeBlock
+                    snippet={{
+                      language: "python",
+                      label: "Python",
+                      code: reference.constructor_signature,
+                    }}
+                    className="!my-0"
+                  />
                 )}
                 {reference.constructor_description && <p className="mt-2 text-sm text-foreground-muted">{reference.constructor_description}</p>}
               </section>

@@ -1,6 +1,16 @@
 import { create } from "zustand";
 import type { AuthStore } from "../types/auth.types";
-import { isAuthUser } from "../utils/user";
+import {
+  clearStoredAuth,
+  getAuthStorage,
+  isAuthUser,
+  readStoredAuthUser,
+  readStoredRefreshToken,
+  REFRESH_TOKEN_STORAGE_KEY,
+  USER_STORAGE_KEY,
+  writeStoredAuthUser,
+  writeStoredRefreshToken,
+} from "../utils/user";
 
 const useAuthStore = create<AuthStore>((set) => ({
   user: null,
@@ -14,10 +24,8 @@ const useAuthStore = create<AuthStore>((set) => ({
       return;
     }
 
-    if (typeof window !== "undefined") {
-      localStorage.setItem("swiftpy_refresh_token", refreshToken);
-      localStorage.setItem("swiftpy_user", JSON.stringify(user));
-    }
+    writeStoredRefreshToken(refreshToken);
+    writeStoredAuthUser(user);
 
     set({
       user,
@@ -32,25 +40,18 @@ const useAuthStore = create<AuthStore>((set) => ({
 
   setUser: (user) => {
     if (!isAuthUser(user)) return;
-    if (typeof window !== "undefined") {
-      localStorage.setItem("swiftpy_user", JSON.stringify(user));
-    }
+    writeStoredAuthUser(user);
     set({ user });
   },
 
   setTokens: (accessToken, refreshToken) => {
     if (!accessToken || !refreshToken) return;
-    if (typeof window !== "undefined") {
-      localStorage.setItem("swiftpy_refresh_token", refreshToken);
-    }
+    writeStoredRefreshToken(refreshToken);
     set({ accessToken, refreshToken });
   },
 
   clearAuth: () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("swiftpy_refresh_token");
-      localStorage.removeItem("swiftpy_user");
-    }
+    clearStoredAuth();
     set({
       user: null,
       accessToken: null,
@@ -59,6 +60,84 @@ const useAuthStore = create<AuthStore>((set) => ({
     });
   },
 }));
+
+let storageSyncBound = false;
+
+/** Keep in-memory Zustand auth state synchronized when another browser tab rotates or clears tokens. */
+export function bindAuthStorageSync(): void {
+  if (
+    storageSyncBound ||
+    typeof window === "undefined" ||
+    typeof window.addEventListener !== "function"
+  ) {
+    return;
+  }
+  storageSyncBound = true;
+
+  window.addEventListener("storage", (event: StorageEvent) => {
+    const storage = getAuthStorage();
+    if (event.storageArea && storage && event.storageArea !== storage) {
+      return;
+    }
+
+    if (
+      event.key !== null &&
+      event.key !== REFRESH_TOKEN_STORAGE_KEY &&
+      event.key !== USER_STORAGE_KEY
+    ) {
+      return;
+    }
+
+    const latestRefreshToken = readStoredRefreshToken();
+    const latestUser = readStoredAuthUser();
+    const current = useAuthStore.getState();
+
+    if (!latestRefreshToken) {
+      if (
+        current.isAuthenticated ||
+        current.accessToken ||
+        current.refreshToken ||
+        current.user
+      ) {
+        useAuthStore.setState({
+          user: null,
+          accessToken: null,
+          refreshToken: null,
+          isAuthenticated: false,
+        });
+      }
+      return;
+    }
+
+    if (event.key === REFRESH_TOKEN_STORAGE_KEY || event.key === null) {
+      const userChanged = Boolean(
+        current.user && latestUser && current.user.id !== latestUser.id,
+      );
+      if (current.refreshToken !== latestRefreshToken || userChanged) {
+        useAuthStore.setState({
+          refreshToken: latestRefreshToken,
+          ...(userChanged ? { accessToken: null } : {}),
+          ...(latestUser ? { user: latestUser } : {}),
+        });
+      }
+      return;
+    }
+
+    if (event.key === USER_STORAGE_KEY && latestUser) {
+      const userChanged = Boolean(
+        current.user && current.user.id !== latestUser.id,
+      );
+      useAuthStore.setState({
+        user: latestUser,
+        refreshToken: latestRefreshToken,
+        ...(userChanged ? { accessToken: null } : {}),
+        isAuthenticated: true,
+      });
+    }
+  });
+}
+
+bindAuthStorageSync();
 
 /**
  * Synchronous getter for use outside React (e.g. Axios interceptors).

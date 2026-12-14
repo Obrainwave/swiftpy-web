@@ -1,4 +1,4 @@
-import apiClient from "@/app/api/api-client";
+import apiClient from "@/app/api/interceptor";
 import type { ApiReferenceNavigationGroup, PublicApiReference } from "../types/api-reference.type";
 
 export async function getPublicApiReferences(

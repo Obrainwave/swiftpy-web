@@ -152,9 +152,10 @@ body {
 .rich-text-editor pre,
 .published-content pre {
   overflow-x: auto;
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
-  background: #111827;
-  color: #e5e7eb;
+  background: var(--surface);
+  color: var(--foreground);
   padding: 1rem;
 }
 

@@ -4,6 +4,7 @@ import { createElement, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Lightbulb, Leaf, Rocket } from "lucide-react";
+import { PublishedCodeBlock } from "@/app/components/editor/PublishedCodeBlock";
 import { getPublicDocGroupsApi } from "@/app/docs/api/docs.api";
 import type { PublicDocGroupDto } from "@/app/docs/types/docs.type";
 import { getDocGroupIcon } from "@/lib/docs/group-icons";
@@ -84,9 +85,14 @@ function ExampleCard({
         </div>
       </div>
 
-      <pre className="mt-3 max-h-18 overflow-hidden rounded-md bg-foreground px-3 py-2 font-mono text-[11px] leading-5 text-background sm:text-xs">
-        <code>{example.code}</code>
-      </pre>
+      <PublishedCodeBlock
+        snippet={{
+          language: "python",
+          label: "Python",
+          code: example.code,
+        }}
+        className="mt-3 !my-0 [&_pre]:max-h-24 [&_pre]:overflow-hidden [&_pre]:p-3 [&_pre]:text-xs"
+      />
 
       <Link
         href={`/code-examples/${encodeURIComponent(example.slug)}`}
