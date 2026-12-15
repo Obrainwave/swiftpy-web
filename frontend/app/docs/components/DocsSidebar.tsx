@@ -18,7 +18,7 @@ interface DocsSidebarProps {
   activeDocSlug: string;
   standalonePage?: StandaloneDocSlug;
   expandedGroups: Record<string, boolean>;
-  onToggleGroup: (groupSlug: string) => void;
+  onToggleGroup: (groupSlug: string, defaultExpanded?: boolean) => void;
   onSelectDoc: (groupSlug: string, docSlug: string) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -110,11 +110,10 @@ function SidebarContent({
           <div className="space-y-1">
             {groups.map((group, index) => {
               const Icon = getDocGroupIcon(group.icon);
+              const defaultExpanded = index === 0;
               const isExpanded =
-                expandedGroups[group.slug] ?? Boolean(group.defaultExpanded);
-              const hasDivider =
-                index > 0 &&
-                (index <= 3 || Boolean(groups[index - 1]?.defaultExpanded));
+                expandedGroups[group.slug] ?? defaultExpanded;
+              const hasDivider = index === 1;
 
               return (
                 <div
@@ -127,7 +126,7 @@ function SidebarContent({
                 >
                   <button
                     type="button"
-                    onClick={() => onToggleGroup(group.slug)}
+                    onClick={() => onToggleGroup(group.slug, defaultExpanded)}
                     aria-expanded={isExpanded}
                     className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[13.5px] font-semibold text-foreground transition-colors hover:bg-background-alt/70 cursor-pointer"
                   >

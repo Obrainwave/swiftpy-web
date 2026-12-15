@@ -127,7 +127,7 @@ export function Header() {
             ) : null}
             <GradientButton
               size="sm"
-              href="/guide"
+              href="/docs/quick-start"
               rightIcon={<ArrowRightIcon className="w-3.5 h-3.5" />}
               className="ml-1"
             >

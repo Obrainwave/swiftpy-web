@@ -198,6 +198,7 @@ describe("Header Sign In + Gradient Get Started, redirects, and Homepage BlogSec
       tags: ["Python"],
       readingTime: "4 mins",
       coverStyle: "architecture",
+      thumbnail: `/images/thumb-${idx + 1}.webp`,
       content: "Markdown body",
       author: {
         id: 5,
@@ -227,6 +228,21 @@ describe("Header Sign In + Gradient Get Started, redirects, and Homepage BlogSec
       assert.match(text, new RegExp(`Recent Engineering Article ${i}`));
     }
     assert.ok(document.querySelector("[aria-label='Verified author']"));
+    const grid = document.querySelector(
+      "#latest-blog .grid.grid-cols-1.gap-6.md\\:grid-cols-2.lg\\:grid-cols-3",
+    );
+    assert.ok(grid, "Expected uniform 3-column Jobs-style grid in BlogSection");
+    assert.equal(grid.children.length, 10);
+    assert.equal(
+      document.querySelector("#latest-blog .lg\\:grid-cols-5"),
+      null,
+      "Expected no separate wide leadPost card layout",
+    );
+    const thumbnails = Array.from(
+      document.querySelectorAll("#latest-blog img"),
+    ).map((img) => img.getAttribute("src"));
+    assert.equal(thumbnails.length, 10);
+    assert.equal(thumbnails[0], "/images/thumb-1.webp");
     const viewAll = Array.from(document.querySelectorAll("a")).find((a) =>
       a.textContent?.includes("View all articles"),
     );

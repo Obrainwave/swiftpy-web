@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { DOC_NAV_GROUPS, DOC_VERSIONS } from "../api/docs.data";
+import { DOC_VERSIONS } from "../api/docs.data";
 
 interface PublicDocState {
   selectedVersionSlug: string;
@@ -16,20 +16,16 @@ interface PublicDocState {
     docSlug?: string,
     versionSlug?: string
   ) => void;
-  toggleGroup: (groupSlug: string) => void;
+  toggleGroup: (groupSlug: string, defaultExpanded?: boolean) => void;
   setMobileNavOpen: (open: boolean) => void;
   setActiveHeadingId: (id: string) => void;
 }
-
-const initialExpanded = Object.fromEntries(
-  DOC_NAV_GROUPS.map((group) => [group.slug, Boolean(group.defaultExpanded)])
-);
 
 const usePublicDocStore = create<PublicDocState>((set) => ({
   selectedVersionSlug: DOC_VERSIONS[0].slug,
   activeGroupSlug: "routing",
   activeDocSlug: "introduction",
-  expandedGroups: initialExpanded,
+  expandedGroups: {},
   mobileNavOpen: false,
   activeHeadingId: "introduction",
   setVersion: (slug) => set({ selectedVersionSlug: slug }),
@@ -65,11 +61,11 @@ const usePublicDocStore = create<PublicDocState>((set) => ({
         [groupSlug]: true,
       },
     })),
-  toggleGroup: (groupSlug) =>
+  toggleGroup: (groupSlug, defaultExpanded = false) =>
     set((state) => ({
       expandedGroups: {
         ...state.expandedGroups,
-        [groupSlug]: !(state.expandedGroups[groupSlug] ?? false),
+        [groupSlug]: !(state.expandedGroups[groupSlug] ?? defaultExpanded),
       },
     })),
   setMobileNavOpen: (open) => set({ mobileNavOpen: open }),

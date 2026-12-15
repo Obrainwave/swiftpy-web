@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -17,15 +23,34 @@ import {
 import { useAutoSlug, useContents, useGroups, useVersions } from "../../hooks";
 import type { DocContent, DocContentPayload } from "../../types/docs.type";
 
-export default function DocContentForm({
+function DocContentFormFields({
   mode,
   initialContent = null,
+  onCreateSuccessReset,
 }: {
   mode: "create" | "edit";
   initialContent?: DocContent | null;
+  onCreateSuccessReset?: () => void;
 }) {
   const router = useRouter();
   const isEdit = mode === "edit";
+  const isVisibleRef = useRef(true);
+  const shouldResetOnHideRef = useRef(false);
+
+  useLayoutEffect(() => {
+    isVisibleRef.current = true;
+    if (shouldResetOnHideRef.current) {
+      shouldResetOnHideRef.current = false;
+      onCreateSuccessReset?.();
+    }
+    return () => {
+      isVisibleRef.current = false;
+      if (shouldResetOnHideRef.current) {
+        shouldResetOnHideRef.current = false;
+        onCreateSuccessReset?.();
+      }
+    };
+  }, [onCreateSuccessReset]);
   const {
     versionId: storeVersionId,
     groupId: storeGroupId,
@@ -115,7 +140,14 @@ export default function DocContentForm({
       );
     } else {
       createContent.mutate(payload, {
-        onSuccess: () => router.push("/admin/docs/contents"),
+        onSuccess: () => {
+          if (isVisibleRef.current) {
+            shouldResetOnHideRef.current = true;
+          } else {
+            onCreateSuccessReset?.();
+          }
+          router.push("/admin/docs/contents");
+        },
       });
     }
   };
@@ -300,5 +332,37 @@ export default function DocContentForm({
         </form>
       </DocsPanel>
     </div>
+  );
+}
+
+/**
+ * Render the documentation content form and reset create-mode state across
+ * Next.js Activity preservation on both fresh navigations and post-create history returns.
+ */
+export default function DocContentForm({
+  mode,
+  initialContent = null,
+}: {
+  mode: "create" | "edit";
+  initialContent?: DocContent | null;
+}) {
+  const router = useRouter();
+  const [createSession, setCreateSession] = useState(0);
+  const handleCreateReset = useCallback(() => {
+    setCreateSession((current) => current + 1);
+  }, []);
+
+  const formKey =
+    mode === "edit"
+      ? `edit-${initialContent?.id ?? "existing"}`
+      : `create-${router.bfcacheId ?? "static"}-${createSession}`;
+
+  return (
+    <DocContentFormFields
+      key={formKey}
+      mode={mode}
+      initialContent={initialContent}
+      onCreateSuccessReset={mode === "create" ? handleCreateReset : undefined}
+    />
   );
 }

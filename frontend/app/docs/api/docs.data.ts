@@ -32,7 +32,7 @@ export const DOC_NAV_GROUPS: DocNavGroup[] = [
     name: "Core Concepts",
     slug: "core-concepts",
     icon: "box",
-    defaultExpanded: true,
+    defaultExpanded: false,
     items: [
       { title: "Application", slug: "application" },
       { title: "Configuration", slug: "configuration" },
@@ -44,7 +44,7 @@ export const DOC_NAV_GROUPS: DocNavGroup[] = [
     name: "Routing",
     slug: "routing",
     icon: "network",
-    defaultExpanded: true,
+    defaultExpanded: false,
     items: [
       { title: "Introduction", slug: "introduction" },
       { title: "Route Parameters", slug: "route-parameters" },
@@ -308,7 +308,7 @@ function buildFallbackPage(
   groupSlug: string,
   groupName: string,
   docSlug: string,
-  docTitle: string
+  docTitle: string,
 ): DocPageData {
   const slugKey = `${groupSlug}:${docSlug}`;
   const isGettingStarted = groupSlug === "getting-started";
@@ -364,7 +364,8 @@ async def handler(request):
       {
         icon: "shield",
         title: "Type Safe",
-        description: "Static hints power validation, DI, and docs automatically.",
+        description:
+          "Static hints power validation, DI, and docs automatically.",
       },
       {
         icon: "puzzle",
@@ -625,7 +626,7 @@ export interface LiveDocsDataset {
 
 export function buildPageFromLiveGroupAndDoc(
   group: PublicDocGroupDto,
-  doc?: PublicDocItemDto | null
+  doc?: PublicDocItemDto | null,
 ): DocPageData {
   const heroImage = resolveDocGroupImageUrl(group.image);
   const plainGroupDesc = stripMarkdownToPlainText(group.description);
@@ -642,7 +643,8 @@ export function buildPageFromLiveGroupAndDoc(
       title: doc.title,
       heroBadge: group.name,
       heroTitle: doc.title,
-      heroDescription: subtitle || `Documentation for ${doc.title} in ${group.name}.`,
+      heroDescription:
+        subtitle || `Documentation for ${doc.title} in ${group.name}.`,
       heroImage,
       exampleLink: trimmedExampleLink,
       introHeading: doc.title,
@@ -655,7 +657,7 @@ export function buildPageFromLiveGroupAndDoc(
       rawMarkdown: doc.content,
       renderedGroupDescription: addHeadingIds(
         markdownToHtml(group.description ?? ""),
-        { prefix: "group-description-" }
+        { prefix: "group-description-" },
       ).html,
       renderedHtml: html,
     };
@@ -692,7 +694,7 @@ export function buildPageFromLiveGroupAndDoc(
 
 export function resolvePageFromGroupDto(
   group: PublicDocGroupDto,
-  targetDocSlug?: string | null
+  targetDocSlug?: string | null,
 ): { page: DocPageData; navGroup: DocNavGroup } {
   const activeDocs = (group.docs ?? [])
     .filter((doc) => doc.is_active !== false)
@@ -726,7 +728,7 @@ export function resolvePageFromGroupDto(
 
 export function buildLiveDocsDataset(
   apiVersions: PublicDocVersionDto[],
-  apiGroups: PublicDocGroupDto[]
+  apiGroups: PublicDocGroupDto[],
 ): LiveDocsDataset | null {
   const activeGroups = apiGroups
     .filter((group) => group.is_active !== false)
@@ -774,7 +776,7 @@ export function buildLiveDocsDataset(
         .filter((doc) => doc.is_active !== false)
         .slice()
         .sort(
-          (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id
+          (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id,
         );
 
       const heroImage = resolveDocGroupImageUrl(group.image);
@@ -795,7 +797,7 @@ export function buildLiveDocsDataset(
         image: heroImage,
         description: group.description,
         exampleLink: trimmedExampleLink,
-        defaultExpanded: groupIdx < 3 || groupDocs.length > 0,
+        defaultExpanded: groupIdx === 0,
         items: groupDocs.map((doc) => ({
           title: doc.title,
           slug: doc.slug,

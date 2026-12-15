@@ -24,7 +24,7 @@ export default function LoginForm() {
       {/* Background Image with Cinematic Dark Overlay */}
       <div className="fixed inset-0 -z-10 select-none pointer-events-none">
         <Image
-          src="/images/login-bg.jpg"
+          src="/images/login-bg.webp"
           alt="Snowy mountain sunset background"
           fill
           priority

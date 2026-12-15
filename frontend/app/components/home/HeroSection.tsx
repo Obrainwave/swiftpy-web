@@ -55,7 +55,7 @@ export function HeroSection() {
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <GradientButton
                 size="md"
-                href="/guide"
+                href="/docs/quick-start"
                 leftIcon={<RocketIcon className="w-5 h-5" />}
                 rightIcon={<ArrowRightIcon className="w-4 h-4" />}
                 className="shadow-md shadow-primary/25"
@@ -66,7 +66,7 @@ export function HeroSection() {
               <Button
                 variant="outline"
                 size="md"
-                href="/guide"
+                href="/docs"
                 leftIcon={<BookIcon className="w-5 h-5 text-foreground/80" />}
                 className="font-medium"
               >

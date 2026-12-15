@@ -11,6 +11,7 @@ export const STANDALONE_DOC_PAGES: Record<StandaloneDocSlug, DocPageData> = {
     heroTitle: "Meet SwiftPY",
     heroDescription:
       "A new-generation Python framework purpose-built for the modern API and AI economy; uniting FastAPI-grade async routing, an expressive Active Record ORM, and a native AI & RAG stack in one coherent framework.",
+    heroImage: "/images/meet-swiftpy.webp",
     introHeading: "Stop Assembling Your Backend From Scratch",
     introBody:
       "Building a modern Python API today usually means spending your first week playing systems integrator: pairing an async web framework with a verbose data-mapper ORM, bolting on a separate migration tool, wiring up queues and caching by hand, and then duct-taping an external AI orchestration library on top. SwiftPY eliminates that glue-code tax. It brings three capabilities that exist separately across Python today together for the first time designed from day one to share one async runtime, one dependency injection container, and one mental model.",
@@ -408,6 +409,7 @@ async def show_article(slug: str) -> Response:
     heroTitle: "Quick Start",
     heroDescription:
       "Go from an empty folder to a running SwiftPY API in under 2 minutes — no database or Redis setup required to run your first endpoints.",
+    heroImage: "/images/quick-start.webp",
     introHeading: "1. Create a Virtual Environment",
     introBody:
       "SwiftPY requires Python 3.12 or newer. Confirm your Python version and create an isolated virtual environment for your workspace.",
