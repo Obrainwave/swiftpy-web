@@ -207,6 +207,9 @@ describe("DocsSidebar default group expansion", () => {
     assert.equal(groupButtons[0].getAttribute("aria-expanded"), "true");
     assert.equal(groupButtons[1].getAttribute("aria-expanded"), "false");
     assert.equal(groupButtons[2].getAttribute("aria-expanded"), "false");
+    assert.ok(groupButtons[0].querySelector(".lucide-chevron-down"));
+    assert.ok(groupButtons[1].querySelector(".lucide-chevron-right"));
+    assert.ok(groupButtons[2].querySelector(".lucide-chevron-right"));
 
     assert.ok(nav.textContent?.includes("Setup Guide"));
     assert.equal(nav.textContent?.includes("Application"), false);
@@ -217,6 +220,7 @@ describe("DocsSidebar default group expansion", () => {
       groupButtons[0].click();
     });
     assert.equal(groupButtons[0].getAttribute("aria-expanded"), "false");
+    assert.ok(groupButtons[0].querySelector(".lucide-chevron-right"));
     assert.equal(nav.textContent?.includes("Setup Guide"), false);
 
     // Expanding the second group must happen on the very first click
@@ -224,6 +228,7 @@ describe("DocsSidebar default group expansion", () => {
       groupButtons[1].click();
     });
     assert.equal(groupButtons[1].getAttribute("aria-expanded"), "true");
+    assert.ok(groupButtons[1].querySelector(".lucide-chevron-down"));
     assert.ok(nav.textContent?.includes("Application"));
   });
 

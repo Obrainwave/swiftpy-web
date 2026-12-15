@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronUp, BookOpen, Rocket, Sparkles, X } from "lucide-react";
+import { ChevronDown, ChevronRight, BookOpen, Rocket, Sparkles, X } from "lucide-react";
 import { ArrowRightIcon } from "@/app/components/utils/Icons";
 import { getDocGroupIcon } from "@/lib/docs/group-icons";
 import type { DocNavGroup, DocVersionOption, StandaloneDocSlug } from "../types/docs.type";
@@ -135,9 +135,9 @@ function SidebarContent({
                       <span className="truncate">{group.name}</span>
                     </span>
                     {isExpanded ? (
-                      <ChevronUp className="h-3.5 w-3.5 shrink-0 text-foreground-muted" />
-                    ) : (
                       <ChevronDown className="h-3.5 w-3.5 shrink-0 text-foreground-muted" />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-foreground-muted" />
                     )}
                   </button>
 
