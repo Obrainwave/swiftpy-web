@@ -30,14 +30,14 @@ export function Footer() {
           {/* Center: Essential Links */}
           <div className="flex flex-wrap items-center justify-center gap-x-4 sm:gap-x-6 gap-y-2">
             <Link
-              href="/guide"
+              href="/docs"
               className="hover:text-primary transition-colors"
             >
               Documentation
             </Link>
             <span className="text-foreground-muted/40">•</span>
             <a
-              href="https://github.com"
+              href="https://github.com/Obrainwave/swiftpy"
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-primary transition-colors"
@@ -46,14 +46,18 @@ export function Footer() {
             </a>
             <span className="text-foreground-muted/40">•</span>
             <Link
-              href="/community"
+              href="https://github.com/Obrainwave/swiftpy"
+              target="_blank"
+              rel="noopener noreferrer"
               className="hover:text-primary transition-colors"
             >
               Community
             </Link>
             <span className="text-foreground-muted/40">•</span>
             <Link
-              href="/license"
+              href="https://github.com/Obrainwave/swiftpy/blob/main/LICENSE"
+              target="_blank"
+              rel="noopener noreferrer"
               className="hover:text-primary transition-colors"
             >
               License

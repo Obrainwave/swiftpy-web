@@ -40,6 +40,23 @@ class DocGroupService:
         """Get the doc groups."""
         return await self.repo.get_doc_groups()
 
+    async def paginate_doc_groups(
+        self,
+        *,
+        page: int = 1,
+        per_page: int = 20,
+        search: str | None = None,
+        doc_version_id: int | None = None,
+    ) -> dict[str, Any]:
+        """Return a paginated envelope of doc groups."""
+        paginator = await self.repo.paginate_doc_groups(
+            page=page,
+            per_page=per_page,
+            search=search,
+            doc_version_id=doc_version_id,
+        )
+        return paginator.to_dict()
+
     async def create_doc_group(
         self, payload: dict[str, Any], image: UploadedFile | None = None
     ) -> DocGroup:

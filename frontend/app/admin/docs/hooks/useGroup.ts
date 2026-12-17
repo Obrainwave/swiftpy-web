@@ -1,15 +1,37 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { normalizePaginatedResponse } from "@/lib/api/pagination";
 import {
   createDocGroupApi,
   deleteDocGroupApi,
   getDocGroupsApi,
+  getDocGroupsPageApi,
   updateDocGroupApi,
 } from "../api/docs.api";
 import useGroupStore from "../stores/group.store";
 import type { DocGroupPayload } from "../types/docs.type";
 
-export function useGroups() {
+function useGroupMutations() {
   const queryClient = useQueryClient();
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["admin-docs"] });
+
+  return {
+    createGroup: useMutation({
+      mutationFn: createDocGroupApi,
+      onSuccess: refresh,
+    }),
+    updateGroup: useMutation({
+      mutationFn: updateDocGroupApi,
+      onSuccess: refresh,
+    }),
+    deleteGroup: useMutation({
+      mutationFn: deleteDocGroupApi,
+      onSuccess: refresh,
+    }),
+  };
+}
+
+export function useGroups() {
   const search = useGroupStore((state) => state.search);
   const versionId = useGroupStore((state) => state.versionId);
   const setSearch = useGroupStore((state) => state.setSearch);
@@ -17,21 +39,6 @@ export function useGroups() {
   const groupsQuery = useQuery({
     queryKey: ["admin-docs", "groups"],
     queryFn: getDocGroupsApi,
-  });
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["admin-docs"] });
-
-  const createGroup = useMutation({
-    mutationFn: createDocGroupApi,
-    onSuccess: refresh,
-  });
-  const updateGroup = useMutation({
-    mutationFn: updateDocGroupApi,
-    onSuccess: refresh,
-  });
-  const deleteGroup = useMutation({
-    mutationFn: deleteDocGroupApi,
-    onSuccess: refresh,
   });
 
   return {
@@ -41,9 +48,40 @@ export function useGroups() {
     versionId,
     setSearch,
     setVersionId,
-    createGroup,
-    updateGroup,
-    deleteGroup,
+    ...useGroupMutations(),
+  };
+}
+
+export function usePaginatedGroups(
+  params: {
+    page?: number;
+    perPage?: number;
+    search?: string;
+    versionId?: string;
+  } = {},
+) {
+  const page = params.page ?? 1;
+  const perPage = params.perPage ?? 20;
+  const search = params.search ?? "";
+  const versionId = params.versionId ?? "all";
+  const query = useQuery({
+    queryKey: [
+      "admin-docs",
+      "groups",
+      "page",
+      page,
+      perPage,
+      search,
+      versionId,
+    ],
+    queryFn: () => getDocGroupsPageApi({ page, perPage, search, versionId }),
+  });
+  const pagination = normalizePaginatedResponse(query.data ?? [], perPage);
+
+  return {
+    ...query,
+    groups: pagination.data,
+    pagination,
   };
 }
 

@@ -3,21 +3,31 @@ import {
   ArrowDownUp,
   BookOpen,
   Box,
+  CirclePlay,
   Code2,
+  Compass,
   Cpu,
   Database,
   FileText,
   Folder,
   Globe,
+  GraduationCap,
   KeyRound,
   Layers,
+  Lock,
   Mail,
   Network,
   Rocket,
   Server,
   Settings,
   Shield,
+  ShieldLock,
+  SlidersHorizontal,
+  Sparkle,
+  Sparkles,
+  Star,
   Terminal,
+  WandSparkles,
   Workflow,
   Zap,
 } from "lucide-react";
@@ -51,11 +61,21 @@ export const DOC_GROUP_ICON_OPTIONS: DocGroupIconOption[] = [
   { key: "key", label: "Auth", icon: KeyRound },
   { key: "cpu", label: "Runtime", icon: Cpu },
   { key: "file-text", label: "Reference", icon: FileText },
+  { key: "sparkles", label: "Templates", icon: Sparkles },
+  { key: "sparkle", label: "AI", icon: Sparkle },
+  { key: "wandsparkle", label: "GenAI", icon: WandSparkles },
+  { key: "circlePlay", label: "Start", icon: CirclePlay },
+  { key: "compass", label: "Direction", icon: Compass },
+  { key: "graduation-cap ", label: "Beyond", icon: GraduationCap },
+  { key: "sliders-horizontal ", label: "Steps", icon: SlidersHorizontal },
+  { key: "shield-lock ", label: "Security2", icon: ShieldLock },
+  { key: "lock ", label: "Lock Up", icon: Lock },
+  { key: "star ", label: "Star", icon: Star },
 ];
 
 export const DOC_GROUP_ICON_MAP: Record<string, DocGroupIconComponent> = {
   ...Object.fromEntries(
-    DOC_GROUP_ICON_OPTIONS.map((option) => [option.key, option.icon])
+    DOC_GROUP_ICON_OPTIONS.map((option) => [option.key, option.icon]),
   ),
   // Backwards-compatible aliases
   route: Network,
@@ -68,16 +88,14 @@ export const DOC_GROUP_ICON_MAP: Record<string, DocGroupIconComponent> = {
 };
 
 export function getDocGroupIcon(
-  iconName?: string | null
+  iconName?: string | null,
 ): DocGroupIconComponent {
   if (!iconName) return BookOpen;
   const normalized = iconName.trim().toLowerCase();
   return DOC_GROUP_ICON_MAP[normalized] ?? BookOpen;
 }
 
-export function resolvePublicStorageUrl(
-  path?: string | null
-): string | null {
+export function resolvePublicStorageUrl(path?: string | null): string | null {
   if (!path) return null;
   const trimmed = path.trim();
   if (!trimmed) return null;

@@ -16,7 +16,7 @@ export function CommunityBanner() {
             {/* Sunset mountain gradient behind */}
             <div className="absolute inset-0 bg-gradient-to-r from-[#0d132c] via-[#1a1738] to-[#2a1728]" />
             <div className="absolute bottom-0 right-0 w-3/4 h-full bg-gradient-to-t from-red-600/20 via-orange-500/10 to-transparent" />
-            
+
             {/* Mountain Peaks SVG */}
             <svg
               className="absolute bottom-0 left-0 right-0 w-full h-24 sm:h-32 object-cover"
@@ -82,7 +82,9 @@ export function CommunityBanner() {
               <Button
                 variant="secondary"
                 size="md"
-                href="/community"
+                href="https://github.com/Obrainwave/swiftpy"
+                target="blank"
+                rel="noopener noreferrer"
                 rightIcon={<ArrowRightIcon className="w-4 h-4" />}
                 className="bg-gradient-to-r from-secondary to-[#e64a05] hover:brightness-110 shadow-lg text-white font-semibold px-6 py-2.5 rounded-full"
               >

@@ -8,6 +8,9 @@ import { ensureDomEnvironment } from "./dom-env";
 ensureDomEnvironment();
 
 import { buildLiveDocsDataset, DOC_NAV_GROUPS } from "../app/docs/api/docs.data";
+import { getPublicDocBySlugApi } from "../app/docs/api/docs.api";
+import { fetchPublicDocBySlugServer } from "../app/docs/api/docs.server";
+import apiClient from "../app/api/interceptor";
 import DocsClient from "../app/docs/components/DocsClient";
 import usePublicDocStore from "../app/docs/stores/doc.store";
 import type {
@@ -252,5 +255,77 @@ describe("DocsSidebar default group expansion", () => {
     assert.equal(groupButtons[1].getAttribute("aria-expanded"), "false");
     assert.equal(groupButtons[2].getAttribute("aria-expanded"), "true");
     assert.ok(nav.textContent?.includes("Middleware"));
+  });
+
+  it("scopes public doc slug lookups by groupSlug on client and server", async () => {
+    const originalAdapter = apiClient.defaults.adapter;
+    const originalFetch = globalThis.fetch;
+    const seenClientRequests: Array<{ url?: string; params?: unknown }> = [];
+    const seenServerUrls: string[] = [];
+
+    apiClient.defaults.adapter = async (config) => {
+      seenClientRequests.push({ url: config.url, params: config.params });
+      return {
+        data: { status: true, message: "ok", data: null },
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        config,
+      };
+    };
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      seenServerUrls.push(String(input));
+      return new Response(JSON.stringify({ status: true, message: "ok", data: null }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    try {
+      await getPublicDocBySlugApi("introduction", "routing");
+      await getPublicDocBySlugApi("introduction");
+      await fetchPublicDocBySlugServer("introduction", "routing");
+      await fetchPublicDocBySlugServer("introduction");
+    } finally {
+      apiClient.defaults.adapter = originalAdapter;
+      globalThis.fetch = originalFetch;
+    }
+
+    assert.deepEqual(seenClientRequests[0], {
+      url: "/api/docs/content/introduction",
+      params: { group: "routing" },
+    });
+    assert.deepEqual(seenClientRequests[1], {
+      url: "/api/docs/content/introduction",
+      params: undefined,
+    });
+    assert.match(seenServerUrls[0], /\/api\/docs\/content\/introduction\?group=routing$/);
+    assert.match(seenServerUrls[1], /\/api\/docs\/content\/introduction$/);
+  });
+
+  it("renders Need Help card sticky inside DocsToc and removes Understand this page and sidebar Need Help card", async () => {
+    const container = await renderDocs(
+      <DocsClient
+        initialGroupSlug="installation"
+        initialDocSlug="setup-guide"
+        initialDoc={SAMPLE_GROUPS[0].docs?.[0] ?? null}
+        initialGroup={SAMPLE_GROUPS[0]}
+        initialVersions={SAMPLE_VERSIONS}
+        initialGroups={SAMPLE_GROUPS}
+      />,
+    );
+
+    const asides = Array.from(container.querySelectorAll("aside"));
+    assert.ok(asides.length >= 2);
+    const sidebarAside = asides[0];
+    const tocAside = asides[asides.length - 1];
+
+    assert.equal(sidebarAside.textContent?.includes("Need Help?"), false);
+    assert.equal(container.textContent?.includes("Understand this page"), false);
+    assert.ok(tocAside.textContent?.includes("Need Help?"));
+    assert.ok(tocAside.querySelector('a[href="/community"]'));
+    assert.ok(tocAside.querySelector(".sticky"));
+    assert.ok(tocAside.querySelector(".mt-auto.shrink-0"));
   });
 });

@@ -30,12 +30,16 @@ export async function getPublicDocGroupsByVersionApi(
 }
 
 export async function getPublicDocBySlugApi(
-  slug: string
+  slug: string,
+  groupSlug?: string
 ): Promise<PublicDocItemDto | null> {
   try {
+    const cleanGroup = groupSlug?.trim();
     const { data } = await apiClient.get<
       PublicDocsApiResponse<PublicDocItemDto>
-    >(`/api/docs/content/${encodeURIComponent(slug)}`);
+    >(`/api/docs/content/${encodeURIComponent(slug)}`, {
+      params: cleanGroup ? { group: cleanGroup } : undefined,
+    });
     return data?.data ?? null;
   } catch {
     return null;

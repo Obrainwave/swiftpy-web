@@ -3,7 +3,6 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight, BookOpen, Rocket, Sparkles, X } from "lucide-react";
-import { ArrowRightIcon } from "@/app/components/utils/Icons";
 import { getDocGroupIcon } from "@/lib/docs/group-icons";
 import type { DocNavGroup, DocVersionOption, StandaloneDocSlug } from "../types/docs.type";
 import { VersionSelect } from "./VersionSelect";
@@ -186,30 +185,6 @@ function SidebarContent({
           </div>
         )}
       </nav>
-
-      {/* Bottom Need Help Card */}
-      <div className="mt-auto shrink-0 pt-3 pb-4 lg:pr-4">
-        <div className="rounded-2xl border border-border bg-surface p-3.5 shadow-2xs">
-          <div className="flex items-start gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-secondary text-white shadow-xs">
-              <BookOpen className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-foreground">Need Help?</p>
-              <p className="mt-0.5 text-[11px] leading-snug text-foreground-muted">
-                Join our community for support and discussions.
-              </p>
-              <Link
-                href="/community"
-                className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-primary transition-colors hover:text-secondary"
-              >
-                <span>Join Community</span>
-                <ArrowRightIcon className="h-3 w-3" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

@@ -31,6 +31,7 @@ const TEST_USER: AuthUser = {
   name: "Super Admin",
   email: "super@swiftpy.net",
   is_admin: true,
+  account_type: "super_admin"
 };
 
 const originalAdapter = apiClient.defaults.adapter;

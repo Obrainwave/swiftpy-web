@@ -88,7 +88,7 @@ describe("Author Editorial Flow, Paystack Subscriptions & Monetization UI", () =
         queryClient,
         <AuthorPublishModal
           open
-          onClose={() => {}}
+          onClose={() => { }}
           visibility={visibility}
           onVisibilityChange={(next) => {
             visibility = next;
@@ -110,9 +110,9 @@ describe("Author Editorial Flow, Paystack Subscriptions & Monetization UI", () =
           }}
           enablingPaid={false}
           categoryId="1"
-          onCategoryChange={() => {}}
+          onCategoryChange={() => { }}
           categoryOptions={[{ value: "1", label: "Engineering" }]}
-          onPublish={async () => {}}
+          onPublish={async () => { }}
           isPublishing={false}
         />,
       );
@@ -230,6 +230,7 @@ describe("Author Editorial Flow, Paystack Subscriptions & Monetization UI", () =
         username: "reader1",
         is_admin: false,
         is_author: false,
+        account_type: "user"
       },
       "access-token",
       "refresh-token",

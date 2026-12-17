@@ -14,16 +14,7 @@ class User(Model):
 
     __table__ = "users"
     __primary_key__ = "id"
-    __fillable__ = [
-        "name",
-        "email",
-        "username",
-        "phone",
-        "password",
-        "is_admin",
-        "address",
-        "country",
-    ]
+    __guarded__ = ["id", "created_at", "updated_at"]
     __hidden__ = ["password"]
 
     id: int
@@ -32,6 +23,7 @@ class User(Model):
     username: str
     phone: str
     password: str
+    account_type: str
     is_admin: bool
     address: str
     country: str

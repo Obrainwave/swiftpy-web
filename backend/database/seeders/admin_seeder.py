@@ -18,9 +18,10 @@ class AdminSeeder(Seeder):
                     "password": hash_password(env("ADMIN_PASSWORD")),
                     "username": env("ADMIN_USERNAME"),
                     "phone": env("ADMIN_PHONE"),
+                    "account_type": "super_admin",
                     "is_admin": True,
                 }
             ],
             unique_by="email",
-            update_columns=["name", "is_admin", "password", "username", "phone"],
+            update_columns=["name", "is_admin", "password", "username", "phone", "account_type"],
         )

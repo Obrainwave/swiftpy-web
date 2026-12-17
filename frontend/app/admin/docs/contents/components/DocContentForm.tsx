@@ -80,8 +80,8 @@ function DocContentFormFields({
   const [formVersionId, setFormVersionId] = useState(
     initialContent
       ? String(
-          initialGroup?.doc_version_id ?? initialContent.doc_version_id ?? "",
-        )
+        initialGroup?.doc_version_id ?? initialContent.doc_version_id ?? "",
+      )
       : "",
   );
   const [formGroupId, setFormGroupId] = useState(
@@ -104,11 +104,11 @@ function DocContentFormFields({
 
   const resolvedGroupId =
     (formGroupId &&
-    availableGroups.some((group) => String(group.id) === formGroupId)
+      availableGroups.some((group) => String(group.id) === formGroupId)
       ? formGroupId
       : "") ||
     (storeGroupId !== "all" &&
-    availableGroups.some((group) => String(group.id) === storeGroupId)
+      availableGroups.some((group) => String(group.id) === storeGroupId)
       ? storeGroupId
       : "") ||
     (availableGroups[0] ? String(availableGroups[0].id) : "");
@@ -212,7 +212,6 @@ function DocContentFormFields({
               <input
                 name="title"
                 required
-                minLength={5}
                 value={titleSlug.source}
                 onChange={(event) =>
                   titleSlug.handleSourceChange(event.target.value)

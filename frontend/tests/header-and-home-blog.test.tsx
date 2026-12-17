@@ -45,10 +45,10 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
       matches: false,
       media: query,
       onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
+      addListener: () => { },
+      removeListener: () => { },
+      addEventListener: () => { },
+      removeEventListener: () => { },
       dispatchEvent: () => false,
     }),
   });
@@ -138,6 +138,7 @@ describe("Header Sign In + Gradient Get Started, redirects, and Homepage BlogSec
         email: "ada@swiftpy.dev",
         is_admin: false,
         is_author: true,
+        account_type: "author"
       },
       isAuthenticated: true,
       isInitialized: true,
@@ -150,6 +151,7 @@ describe("Header Sign In + Gradient Get Started, redirects, and Homepage BlogSec
         email: "a@b.c",
         is_admin: true,
         is_author: true,
+        account_type: "admin"
       }),
       "/admin",
     );
@@ -160,6 +162,7 @@ describe("Header Sign In + Gradient Get Started, redirects, and Homepage BlogSec
         email: "w@b.c",
         is_admin: false,
         is_author: true,
+        account_type: "author"
       }),
       "/author",
     );
@@ -170,6 +173,7 @@ describe("Header Sign In + Gradient Get Started, redirects, and Homepage BlogSec
         email: "r@b.c",
         is_admin: false,
         is_author: false,
+        account_type: "user"
       }),
       "/",
     );

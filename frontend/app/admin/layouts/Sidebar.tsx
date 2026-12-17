@@ -27,6 +27,7 @@ import {
   ChevronDownIcon,
   XIcon,
 } from "../../components/utils/Icons";
+import useAuthStore from "@/app/auth/stores/auth.store";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -308,6 +309,7 @@ function NavigationLink({
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
+  const user = useAuthStore((state) => state.user);
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>(
     () =>
       Object.fromEntries(
@@ -496,10 +498,10 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             </div>
             <div className="space-y-0.5 overflow-hidden">
               <div className="text-xs font-bold text-foreground truncate">
-                Jitu Chauhan
+                {user?.name}
               </div>
               <div className="text-[11px] text-foreground-muted truncate">
-                Free Version - 1 Month
+                {user?.account_type}
               </div>
             </div>
           </div>

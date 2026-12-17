@@ -25,6 +25,7 @@ export interface AuthUser {
   email: string;
   username?: string;
   phone?: string;
+  account_type: string;
   is_admin: boolean;
   is_author?: boolean;
   author?: AuthorProfileSummary | null;

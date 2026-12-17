@@ -6,6 +6,7 @@ from swiftpy.http.exceptions import HttpException
 from typing import Any
 
 from swiftpy import NotFoundError
+from swiftpy.database import Paginator
 
 from app.models.doc_group import DocGroup
 
@@ -22,6 +23,32 @@ class DocGroupRepository:
 
     async def get_doc_groups(self) -> list[DocGroup]:
         return await self.model.with_("author", "docs").order_by("sort_order").get()
+
+    async def paginate_doc_groups(
+        self,
+        *,
+        page: int = 1,
+        per_page: int = 20,
+        search: str | None = None,
+        doc_version_id: int | None = None,
+    ) -> Paginator[DocGroup]:
+        query = self.model.with_("author", "docs")
+        term = search.strip() if search else ""
+        if term:
+            query = query.where_group(
+                lambda group: (
+                    group.where_ilike("name", term, match="contains")
+                    .or_where_ilike("slug", term, match="contains")
+                    .or_where_ilike("subtitle", term, match="contains")
+                    .or_where_ilike("description", term, match="contains")
+                )
+            )
+        if doc_version_id is not None:
+            query = query.where("doc_version_id", doc_version_id)
+        return (
+            await query.order_by("sort_order")
+            .paginate(per_page=per_page, page=page)
+        )
 
     async def create_doc_group(self, data: dict[str, Any]) -> DocGroup:
         return await self.model.create(data)

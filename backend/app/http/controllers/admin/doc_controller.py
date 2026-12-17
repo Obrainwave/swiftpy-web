@@ -6,7 +6,7 @@ from swiftpy.http.exceptions import HttpException
 from swiftpy.http.response import Response
 from swiftpy.validation import validate
 
-from app.helpers.helpers import success
+from app.helpers.helpers import parse_pagination_params, success
 from app.http.handler.exceptions import ServerInternalException
 from app.http.requests.admin.doc_request import (
     DocCreateRequest,
@@ -18,6 +18,17 @@ from app.services.admin.doc_group_service import DocGroupService
 from app.services.admin.doc_service import DocService
 from app.services.admin.doc_version_service import DocVersionService
 from app.services.admin.image_uploads import image_dimension_rules
+
+
+def _parse_optional_positive_int(raw: str | None) -> int | None:
+    clean = (raw or "").strip()
+    if not clean or clean == "all":
+        return None
+    try:
+        parsed = int(clean)
+        return parsed if parsed >= 1 else None
+    except ValueError:
+        return None
 
 
 class DocController:
@@ -75,8 +86,20 @@ class DocController:
                 f"An error occurred while deleting the documentation version: {str(e)}"
             )
 
-    async def groups(self, service: DocGroupService) -> Response:
-        groups = await service.get_doc_groups()
+    async def groups(self, request: Request, service: DocGroupService) -> Response:
+        page, per_page = parse_pagination_params(
+            request.query_params, default_per_page=20
+        )
+        search = request.query_params.get("search", "")
+        doc_version_id = _parse_optional_positive_int(
+            request.query_params.get("doc_version_id")
+        )
+        groups = await service.paginate_doc_groups(
+            page=page,
+            per_page=per_page,
+            search=search,
+            doc_version_id=doc_version_id,
+        )
         return success("Documentation groups fetched successfully", groups)
 
     async def get_group(self, group_id: int, service: DocGroupService) -> Response:
@@ -135,8 +158,24 @@ class DocController:
                 f"An error occurred while deleting the documentation group: {str(e)}"
             )
 
-    async def contents(self, service: DocService) -> Response:
-        docs = await service.get_docs()
+    async def contents(self, request: Request, service: DocService) -> Response:
+        page, per_page = parse_pagination_params(
+            request.query_params, default_per_page=20
+        )
+        search = request.query_params.get("search", "")
+        doc_version_id = _parse_optional_positive_int(
+            request.query_params.get("doc_version_id")
+        )
+        doc_group_id = _parse_optional_positive_int(
+            request.query_params.get("doc_group_id")
+        )
+        docs = await service.paginate_docs(
+            page=page,
+            per_page=per_page,
+            search=search,
+            doc_version_id=doc_version_id,
+            doc_group_id=doc_group_id,
+        )
         return success("Documentation docs fetched successfully", docs)
 
     async def get_content(self, doc_id: int, service: DocService) -> Response:

@@ -38,10 +38,11 @@ export async function buildDocsRouteMetadata(
   }
 
   if (docSlug) {
-    const doc = await fetchPublicDocBySlugServer(docSlug);
+    const doc = await fetchPublicDocBySlugServer(docSlug, groupSlug);
     if (doc) {
       const group =
-        doc.group ?? (await fetchPublicDocGroupBySlugServer(groupSlug));
+        (doc.group?.slug === groupSlug ? doc.group : null) ??
+        (await fetchPublicDocGroupBySlugServer(groupSlug));
       const resolvedGroup = group ?? {
         id: doc.doc_group_id,
         name: groupSlug,
@@ -126,7 +127,7 @@ export async function DocsServerView({
 
   const [initialDoc, initialGroup, initialVersions, initialGroups] =
     await Promise.all([
-      docSlug ? fetchPublicDocBySlugServer(docSlug) : Promise.resolve(null),
+      docSlug ? fetchPublicDocBySlugServer(docSlug, groupSlug) : Promise.resolve(null),
       groupSlug && !docSlug
         ? fetchPublicDocGroupBySlugServer(groupSlug)
         : Promise.resolve(null),
@@ -134,13 +135,18 @@ export async function DocsServerView({
       fetchPublicDocGroupsServer(),
     ]);
 
+  const resolvedInitialDocGroup =
+    initialDoc?.group && (!groupSlug || initialDoc.group.slug === groupSlug)
+      ? initialDoc.group
+      : initialGroup;
+
   return (
     <DocsClient
       standalonePage={standalonePage}
       initialGroupSlug={groupSlug}
       initialDocSlug={docSlug}
       initialDoc={initialDoc}
-      initialGroup={initialDoc?.group ?? initialGroup}
+      initialGroup={resolvedInitialDocGroup}
       initialVersions={initialVersions}
       initialGroups={initialGroups}
     />

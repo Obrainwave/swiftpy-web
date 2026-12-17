@@ -1,5 +1,10 @@
 import apiClient from "../../../api/interceptor";
 import { appendOptionalImageDimensions } from "@/lib/form/image-dimensions";
+import {
+  fetchAllPaginatedPages,
+  normalizePaginatedResponse,
+  type PaginatedResponse,
+} from "@/lib/api/pagination";
 import type {
   ApiResponse,
   ApiReference,
@@ -75,7 +80,38 @@ function buildDocGroupBody(
   return formData;
 }
 
-export const getDocGroupsApi = () => getData<DocGroup[]>("/admin/docs/groups");
+export interface GetDocGroupsPageParams {
+  page?: number;
+  perPage?: number;
+  search?: string;
+  versionId?: string;
+}
+
+export async function getDocGroupsPageApi(
+  params: GetDocGroupsPageParams = {}
+): Promise<PaginatedResponse<DocGroup>> {
+  const perPage = params.perPage ?? 20;
+  const search = params.search?.trim();
+  const { data } = await apiClient.get<
+    ApiResponse<PaginatedResponse<DocGroup> | DocGroup[]>
+  >("/admin/docs/groups", {
+    params: {
+      page: params.page ?? 1,
+      per_page: perPage,
+      ...(search ? { search } : {}),
+      ...(params.versionId && params.versionId !== "all"
+        ? { doc_version_id: params.versionId }
+        : {}),
+    },
+  });
+  return normalizePaginatedResponse(data.data, perPage);
+}
+
+export const getDocGroupsApi = () =>
+  fetchAllPaginatedPages(
+    (page) => getDocGroupsPageApi({ page, perPage: 100 }),
+    100
+  );
 export const getDocGroupApi = (id: number) =>
   getData<DocGroup>(`/admin/docs/groups/${id}`);
 export const createDocGroupApi = async (payload: DocGroupPayload): Promise<DocGroup> => {
@@ -102,8 +138,42 @@ export const updateDocGroupApi = async ({
 export const deleteDocGroupApi = (id: number) =>
   deleteData(`/admin/docs/groups/${id}/delete`);
 
+export interface GetDocContentsPageParams {
+  page?: number;
+  perPage?: number;
+  search?: string;
+  versionId?: string;
+  groupId?: string;
+}
+
+export async function getDocContentsPageApi(
+  params: GetDocContentsPageParams = {}
+): Promise<PaginatedResponse<DocContent>> {
+  const perPage = params.perPage ?? 20;
+  const search = params.search?.trim();
+  const { data } = await apiClient.get<
+    ApiResponse<PaginatedResponse<DocContent> | DocContent[]>
+  >("/admin/docs/contents", {
+    params: {
+      page: params.page ?? 1,
+      per_page: perPage,
+      ...(search ? { search } : {}),
+      ...(params.versionId && params.versionId !== "all"
+        ? { doc_version_id: params.versionId }
+        : {}),
+      ...(params.groupId && params.groupId !== "all"
+        ? { doc_group_id: params.groupId }
+        : {}),
+    },
+  });
+  return normalizePaginatedResponse(data.data, perPage);
+}
+
 export const getDocContentsApi = () =>
-  getData<DocContent[]>("/admin/docs/contents");
+  fetchAllPaginatedPages(
+    (page) => getDocContentsPageApi({ page, perPage: 100 }),
+    100
+  );
 export const getDocContentApi = (id: number) =>
   getData<DocContent>(`/admin/docs/contents/${id}`);
 export const createDocContentApi = (payload: DocContentPayload) =>

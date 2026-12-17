@@ -96,15 +96,19 @@ export function useDoc(options: UseDocOptions = {}) {
   const effectiveGroupSlug = options.standalonePage ? "" : routeGroupSlug || activeGroupSlug;
   const effectiveDocSlug = options.standalonePage ? "" : routeGroupSlug ? routeDocSlug : activeDocSlug;
 
-  // Fetch specific doc content by slug when a doc route or selected doc is active
+  // Fetch specific doc content by group and slug when a doc route or selected doc is active
   const docDetailQuery = useQuery({
-    queryKey: ["public-docs", "content", effectiveDocSlug],
-    queryFn: () => getPublicDocBySlugApi(effectiveDocSlug),
+    queryKey: ["public-docs", "content", effectiveGroupSlug, effectiveDocSlug],
+    queryFn: () => getPublicDocBySlugApi(effectiveDocSlug, effectiveGroupSlug),
     enabled:
       Boolean(effectiveDocSlug) &&
       (Boolean(routeDocSlug) || Boolean(liveDataset)),
     initialData:
-      options.initialDoc && options.initialDoc.slug === effectiveDocSlug
+      options.initialDoc &&
+      options.initialDoc.slug === effectiveDocSlug &&
+      (!options.initialDoc.group?.slug ||
+        !effectiveGroupSlug ||
+        options.initialDoc.group.slug === effectiveGroupSlug)
         ? options.initialDoc
         : undefined,
     retry: false,
@@ -197,7 +201,13 @@ export function useDoc(options: UseDocOptions = {}) {
   }, [routeGroupSlug, options.standalonePage, groups, activeGroupSlug, activeDocSlug, selectDoc]);
 
   const currentDoc = useMemo(() => {
-    if (docDetailQuery.data && docDetailQuery.data.slug === effectiveDocSlug) {
+    if (
+      docDetailQuery.data &&
+      docDetailQuery.data.slug === effectiveDocSlug &&
+      (!docDetailQuery.data.group?.slug ||
+        !effectiveGroupSlug ||
+        docDetailQuery.data.group.slug === effectiveGroupSlug)
+    ) {
       const dto = docDetailQuery.data;
       const resolvedGroup =
         dto.group ??

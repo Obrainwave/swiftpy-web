@@ -14,10 +14,26 @@ import {
   type PaginatedResponse,
 } from "../lib/api/pagination";
 import { PaginationBar } from "../app/components/utils/PaginationBar";
+import apiClient from "../app/api/interceptor";
 import CategoriesClient from "../app/admin/blog/categories/CategoriesClient";
 import PostsClient from "../app/admin/blog/posts/PostsClient";
+import GroupsClient from "../app/admin/docs/groups/GroupsClient";
+import ContentsClient from "../app/admin/docs/contents/ContentsClient";
+import {
+  getDocContentsApi,
+  getDocContentsPageApi,
+  getDocGroupsApi,
+  getDocGroupsPageApi,
+} from "../app/admin/docs/api/docs.api";
+import useGroupStore from "../app/admin/docs/stores/group.store";
+import useContentStore from "../app/admin/docs/stores/content.store";
 import BlogListing from "../app/blog/components/BlogListing";
 import type { BlogCategory, BlogPost } from "../app/admin/blog/types/blog.type";
+import type {
+  DocContent,
+  DocGroup,
+  DocVersion,
+} from "../app/admin/docs/types/docs.type";
 import type { BlogCategory as PublicBlogCategory } from "../app/blog/types/blog.type";
 import type { BlogPost as PublicBlogPost } from "../app/blog/data/posts";
 
@@ -143,9 +159,67 @@ function makePublicPost(index: number): PublicBlogPost {
   };
 }
 
+function makeDocVersion(id: number, version = `1.${id}.0`): DocVersion {
+  return {
+    id,
+    version,
+    slug: `v-${version.replace(/\./g, "-")}`,
+    description: null,
+    sort_order: id,
+    is_active: true,
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+  };
+}
+
+function makeDocGroup(
+  index: number,
+  overrides: Partial<DocGroup> = {}
+): DocGroup {
+  return {
+    id: index,
+    name: `Doc Group ${String(index).padStart(2, "0")}`,
+    subtitle: `Subtitle ${index}`,
+    slug: `doc-group-${index}`,
+    doc_version_id: 1,
+    parent_id: null,
+    description: `Group description ${index}`,
+    sort_order: index,
+    icon: "book-open",
+    image: null,
+    example_link: null,
+    is_active: true,
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+    docs: [],
+    ...overrides,
+  };
+}
+
+function makeDocContent(
+  index: number,
+  overrides: Partial<DocContent> = {}
+): DocContent {
+  return {
+    id: index,
+    title: `Doc Page #${String(index).padStart(2, "0")}`,
+    slug: `doc-page-${index}`,
+    content: `<p>Body ${index}</p>`,
+    doc_version_id: 1,
+    doc_group_id: 1,
+    sort_order: index,
+    is_active: true,
+    created_at: "2026-12-01T10:00:00Z",
+    updated_at: "2026-12-01T10:00:00Z",
+    ...overrides,
+  };
+}
+
 describe("Pagination helpers & UI", () => {
   let container: HTMLDivElement;
   let root: Root | null = null;
+
+  const originalAdapter = apiClient.defaults.adapter;
 
   before(() => {
     container = document.createElement("div");
@@ -153,6 +227,9 @@ describe("Pagination helpers & UI", () => {
   });
 
   afterEach(async () => {
+    apiClient.defaults.adapter = originalAdapter;
+    useGroupStore.setState({ search: "", versionId: "all" });
+    useContentStore.setState({ search: "", versionId: "all", groupId: "all" });
     if (root) {
       await act(async () => {
         root?.unmount();
@@ -428,6 +505,269 @@ describe("Pagination helpers & UI", () => {
       assert.match(document.body.textContent ?? "", /Showing 51–65 of 65 articles/);
       assert.match(document.body.textContent ?? "", /Public Article #51/);
       assert.match(document.body.textContent ?? "", /Public Article #65/);
+    });
+  });
+
+  describe("Admin Docs pagination views & API helpers", () => {
+    it("sends pagination and filter params in docs API helpers", async () => {
+      const seenRequests: Array<{ url?: string; params?: Record<string, unknown> }> = [];
+      apiClient.defaults.adapter = async (config) => {
+        seenRequests.push({
+          url: config.url,
+          params: config.params as Record<string, unknown>,
+        });
+        const page = Number((config.params as Record<string, unknown>)?.page ?? 1);
+        const perPage = Number(
+          (config.params as Record<string, unknown>)?.per_page ?? 20
+        );
+        if (config.url === "/admin/docs/groups") {
+          const all = [makeDocGroup(1), makeDocGroup(2), makeDocGroup(3)];
+          const slice =
+            perPage === 100
+              ? page === 1
+                ? [all[0], all[1]]
+                : [all[2]]
+              : [all[0]];
+          return {
+            data: {
+              status: true,
+              message: "ok",
+              data: makeEnvelope(slice, page, perPage === 100 ? 2 : perPage, 3),
+            },
+            status: 200,
+            statusText: "OK",
+            headers: {},
+            config,
+          };
+        }
+
+        const allDocs = [makeDocContent(1), makeDocContent(2)];
+        return {
+          data: {
+            status: true,
+            message: "ok",
+            data: makeEnvelope(allDocs, page, perPage, 2),
+          },
+          status: 200,
+          statusText: "OK",
+          headers: {},
+          config,
+        };
+      };
+
+      const groupPage = await getDocGroupsPageApi({
+        page: 2,
+        perPage: 20,
+        search: "routing",
+        versionId: "3",
+      });
+      assert.equal(groupPage.total, 3);
+      assert.deepEqual(seenRequests[0], {
+        url: "/admin/docs/groups",
+        params: { page: 2, per_page: 20, search: "routing", doc_version_id: "3" },
+      });
+
+      const allGroups = await getDocGroupsApi();
+      assert.deepEqual(
+        allGroups.map((group) => group.id),
+        [1, 2, 3]
+      );
+
+      seenRequests.length = 0;
+      const contentPage = await getDocContentsPageApi({
+        page: 1,
+        perPage: 20,
+        search: "middleware",
+        versionId: "2",
+        groupId: "5",
+      });
+      assert.equal(contentPage.total, 2);
+      assert.deepEqual(seenRequests[0], {
+        url: "/admin/docs/contents",
+        params: {
+          page: 1,
+          per_page: 20,
+          search: "middleware",
+          doc_version_id: "2",
+          doc_group_id: "5",
+        },
+      });
+
+      const allContents = await getDocContentsApi();
+      assert.equal(allContents.length, 2);
+    });
+
+    it("paginates Admin GroupsClient at 20 per page and resets to page 1 on search or version change", async () => {
+      const versions = [makeDocVersion(1, "1.0.0"), makeDocVersion(2, "2.0.0")];
+      const allGroups = Array.from({ length: 24 }, (_, i) =>
+        makeDocGroup(i + 1, {
+          parent_id: i + 1 === 24 ? 1 : null,
+        })
+      );
+      const v2Group = makeDocGroup(99, {
+        name: "Doc Group v2 Only",
+        doc_version_id: 2,
+      });
+
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(["admin-docs", "versions"], versions);
+      queryClient.setQueryData(["admin-docs", "groups"], [...allGroups, v2Group]);
+      queryClient.setQueryData(
+        ["admin-docs", "groups", "page", 1, 20, "", "all"],
+        makeEnvelope(allGroups.slice(0, 20), 1, 20, 24)
+      );
+      queryClient.setQueryData(
+        ["admin-docs", "groups", "page", 2, 20, "", "all"],
+        makeEnvelope(allGroups.slice(20, 24), 2, 20, 24)
+      );
+      queryClient.setQueryData(
+        ["admin-docs", "groups", "page", 1, 20, "24", "all"],
+        makeEnvelope([allGroups[23]], 1, 20, 1)
+      );
+      queryClient.setQueryData(
+        ["admin-docs", "groups", "page", 1, 20, "", "2"],
+        makeEnvelope([v2Group], 1, 20, 1)
+      );
+      queryClient.setQueryData(
+        ["admin-docs", "groups", "page", 1, 20, "24", "2"],
+        makeEnvelope([], 1, 20, 0)
+      );
+
+      await renderComponent(
+        <QueryClientProvider client={queryClient}>
+          <GroupsClient />
+        </QueryClientProvider>
+      );
+
+      assert.match(document.body.textContent ?? "", /20 shown · 24 total/);
+      assert.match(document.body.textContent ?? "", /Showing 1–20 of 24 groups/);
+      assert.match(document.body.textContent ?? "", /Doc Group 01/);
+      assert.equal((document.body.textContent ?? "").includes("Doc Group 24"), false);
+
+      const page2Btn = Array.from(document.querySelectorAll("button")).find(
+        (btn) => btn.textContent?.trim() === "2"
+      );
+      assert.ok(page2Btn);
+      await act(async () => {
+        page2Btn.click();
+      });
+
+      assert.match(document.body.textContent ?? "", /4 shown · 24 total/);
+      assert.match(document.body.textContent ?? "", /Showing 21–24 of 24 groups/);
+      assert.match(document.body.textContent ?? "", /Doc Group 24/);
+      // Parent group lookup still resolves Doc Group 01 from full groups list across pages
+      assert.match(document.body.textContent ?? "", /Doc Group 01/);
+
+      const searchInput = document.querySelector<HTMLInputElement>(
+        "input[aria-label='Search groups']"
+      );
+      assert.ok(searchInput);
+      await act(async () => {
+        setNativeInputValue(searchInput, "24");
+      });
+
+      assert.match(document.body.textContent ?? "", /1 shown · 1 total/);
+      assert.match(document.body.textContent ?? "", /Doc Group 24/);
+
+      const versionSelect = document.querySelector<HTMLSelectElement>("select");
+      assert.ok(versionSelect);
+      await act(async () => {
+        setNativeInputValue(searchInput, "");
+        setNativeSelectValue(versionSelect, "2");
+      });
+
+      assert.match(document.body.textContent ?? "", /1 shown · 1 total/);
+      assert.match(document.body.textContent ?? "", /Doc Group v2 Only/);
+    });
+
+    it("paginates Admin ContentsClient at 20 per page and resets to page 1 on filter or search change", async () => {
+      const versions = [makeDocVersion(1, "1.0.0"), makeDocVersion(2, "2.0.0")];
+      const groups = [
+        makeDocGroup(1, { name: "Getting Started", doc_version_id: 1 }),
+        makeDocGroup(2, { name: "ORM Guide", doc_version_id: 2 }),
+      ];
+      const allContents = Array.from({ length: 25 }, (_, i) =>
+        makeDocContent(i + 1, {
+          doc_version_id: 1,
+          doc_group_id: 1,
+        })
+      );
+      const ormDoc = makeDocContent(99, {
+        title: "ORM Transactions",
+        doc_version_id: 2,
+        doc_group_id: 2,
+      });
+
+      const queryClient = createTestQueryClient();
+      queryClient.setQueryData(["admin-docs", "versions"], versions);
+      queryClient.setQueryData(["admin-docs", "groups"], groups);
+      queryClient.setQueryData(
+        ["admin-docs", "contents", "page", 1, 20, "", "all", "all"],
+        makeEnvelope(allContents.slice(0, 20), 1, 20, 25)
+      );
+      queryClient.setQueryData(
+        ["admin-docs", "contents", "page", 2, 20, "", "all", "all"],
+        makeEnvelope(allContents.slice(20, 25), 2, 20, 25)
+      );
+      queryClient.setQueryData(
+        ["admin-docs", "contents", "page", 1, 20, "", "2", "all"],
+        makeEnvelope([ormDoc], 1, 20, 1)
+      );
+      queryClient.setQueryData(
+        ["admin-docs", "contents", "page", 1, 20, "", "2", "2"],
+        makeEnvelope([ormDoc], 1, 20, 1)
+      );
+      queryClient.setQueryData(
+        ["admin-docs", "contents", "page", 1, 20, "Transactions", "2", "2"],
+        makeEnvelope([ormDoc], 1, 20, 1)
+      );
+
+      await renderComponent(
+        <QueryClientProvider client={queryClient}>
+          <ContentsClient />
+        </QueryClientProvider>
+      );
+
+      assert.match(document.body.textContent ?? "", /20 shown · 25 total/);
+      assert.match(document.body.textContent ?? "", /Showing 1–20 of 25 contents/);
+      assert.match(document.body.textContent ?? "", /Doc Page #01/);
+      assert.equal((document.body.textContent ?? "").includes("Doc Page #25"), false);
+
+      const nextButton = Array.from(document.querySelectorAll("button")).find((btn) =>
+        btn.textContent?.trim().includes("Next")
+      );
+      assert.ok(nextButton);
+      await act(async () => {
+        nextButton.click();
+      });
+
+      assert.match(document.body.textContent ?? "", /5 shown · 25 total/);
+      assert.match(document.body.textContent ?? "", /Showing 21–25 of 25 contents/);
+      assert.match(document.body.textContent ?? "", /Doc Page #25/);
+
+      const selects = document.querySelectorAll<HTMLSelectElement>("select");
+      assert.equal(selects.length, 2);
+      await act(async () => {
+        setNativeSelectValue(selects[0], "2");
+      });
+
+      assert.match(document.body.textContent ?? "", /1 shown · 1 total/);
+      assert.match(document.body.textContent ?? "", /ORM Transactions/);
+
+      await act(async () => {
+        setNativeSelectValue(selects[1], "2");
+      });
+
+      const searchInput = document.querySelector<HTMLInputElement>(
+        "input[aria-label='Search documentation content']"
+      );
+      assert.ok(searchInput);
+      await act(async () => {
+        setNativeInputValue(searchInput, "Transactions");
+      });
+
+      assert.match(document.body.textContent ?? "", /1 shown · 1 total/);
+      assert.match(document.body.textContent ?? "", /ORM Transactions/);
     });
   });
 });

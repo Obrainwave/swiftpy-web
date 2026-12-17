@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from app.helpers.helpers import success
 from app.services.doc_service import DocService
+from swiftpy import Request
 from swiftpy.http.response import Response
 
 
@@ -37,8 +38,9 @@ class DocController:
 
         return success("Docs fetched successfully", docs)
 
-    async def doc(self, slug: str, service: DocService) -> Response:
-        doc = await service.get_doc_by_slug(slug)
+    async def doc(self, slug: str, request: Request, service: DocService) -> Response:
+        group_slug = (request.query_params.get("group") or "").strip() or None
+        doc = await service.get_doc_by_slug(slug, group_slug=group_slug)
 
         return success("Doc fetched successfully", doc)
 

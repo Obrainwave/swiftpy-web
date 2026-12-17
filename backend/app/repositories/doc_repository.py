@@ -21,13 +21,22 @@ class DocRepository:
 
         return doc
 
-    async def get_doc_by_slug(self, slug: str) -> Doc:
-        doc = (
-            await self.model.where("is_active", True)
+    async def get_doc_by_slug(
+        self, slug: str, group_slug: str | None = None
+    ) -> Doc:
+        query = (
+            self.model.where("is_active", True)
             .with_("group")
             .where("slug", slug)
-            .first()
         )
+        clean_group = group_slug.strip() if group_slug else ""
+        if clean_group:
+            query = query.where_has(
+                "group",
+                lambda rel: rel.where("slug", clean_group),
+            )
+
+        doc = await query.first()
 
         if not doc:
             raise NotFoundError("Doc not found")

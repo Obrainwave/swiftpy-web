@@ -51,8 +51,10 @@ class DocService:
     async def get_docs(self) -> list[Doc]:
         return await self.doc.get_docs()
 
-    async def get_doc_by_slug(self, slug: str) -> Doc:
-        return await self.doc.get_doc_by_slug(slug)
+    async def get_doc_by_slug(
+        self, slug: str, group_slug: str | None = None
+    ) -> Doc:
+        return await self.doc.get_doc_by_slug(slug, group_slug=group_slug)
 
     async def get_docs_by_group(self, group_id: int) -> list[Doc]:
         return await self.doc.get_docs_by_group(group_id)

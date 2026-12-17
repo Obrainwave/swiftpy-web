@@ -44,9 +44,12 @@ export function fetchPublicDocGroupBySlugServer(
 }
 
 export function fetchPublicDocBySlugServer(
-  slug: string
+  slug: string,
+  groupSlug?: string
 ): Promise<PublicDocItemDto | null> {
+  const cleanGroup = groupSlug?.trim();
+  const query = cleanGroup ? `?group=${encodeURIComponent(cleanGroup)}` : "";
   return fetchPublicJsonServer<PublicDocItemDto>(
-    `/api/docs/content/${encodeURIComponent(slug)}`
+    `/api/docs/content/${encodeURIComponent(slug)}${query}`
   );
 }

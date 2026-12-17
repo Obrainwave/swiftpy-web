@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { ImagePlus, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import {
   DocsError,
@@ -13,11 +13,17 @@ import {
   inputClassName,
 } from "../components/DocsUi";
 import { parseApiError } from "@/app/api/error";
-import { useAutoSlug, useGroups, useVersions } from "../hooks";
+import {
+  useAutoSlug,
+  useGroups,
+  usePaginatedGroups,
+  useVersions,
+} from "../hooks";
 import type { DocGroup, DocGroupPayload } from "../types/docs.type";
 import GradientButton from "@/app/components/utils/GradientButton";
 import RichTextEditor from "@/app/components/editor/RichTextEditor";
 import { ImageDimensionsFields } from "@/app/components/form/ImageDimensionsFields";
+import { PaginationBar } from "@/app/components/utils/PaginationBar";
 import { validateImageDimensions } from "@/lib/form/image-dimensions";
 import {
   DOC_GROUP_ICON_OPTIONS,
@@ -28,8 +34,7 @@ import {
 export default function DocGroupsPage() {
   const {
     groups,
-    isLoading,
-    error,
+    error: allGroupsError,
     search,
     versionId,
     setSearch,
@@ -38,6 +43,20 @@ export default function DocGroupsPage() {
     updateGroup,
     deleteGroup,
   } = useGroups();
+  const [page, setPage] = useState(1);
+  const {
+    groups: visibleGroups,
+    pagination,
+    isLoading,
+    isFetching,
+    error: pagedError,
+  } = usePaginatedGroups({
+    page,
+    perPage: 20,
+    search,
+    versionId,
+  });
+  const error = pagedError ?? allGroupsError;
   const {
     versions,
     isLoading: versionsLoading,
@@ -63,18 +82,6 @@ export default function DocGroupsPage() {
       }
     };
   }, [objectPreviewUrl]);
-
-  const filteredGroups = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return groups.filter((group) => {
-      const matchesVersion =
-        versionId === "all" || group.doc_version_id === Number(versionId);
-      const matchesTerm = `${group.name} ${group.slug} ${group.description ?? ""}`
-        .toLowerCase()
-        .includes(term);
-      return matchesVersion && matchesTerm;
-    });
-  }, [groups, search, versionId]);
 
   const openForm = (group?: DocGroup) => {
     setEditing(group ?? null);
@@ -215,7 +222,7 @@ export default function DocGroupsPage() {
           <div>
             <h2 className="font-semibold text-foreground">All groups</h2>
             <p className="mt-0.5 text-xs text-foreground-muted">
-              {filteredGroups.length} shown · {groups.length} total
+              {visibleGroups.length} shown · {pagination.total} total
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -223,7 +230,10 @@ export default function DocGroupsPage() {
               <span className="sr-only">Filter by version</span>
               <select
                 value={versionId}
-                onChange={(event) => setVersionId(event.target.value)}
+                onChange={(event) => {
+                  setVersionId(event.target.value);
+                  setPage(1);
+                }}
                 className={`${inputClassName} sm:w-44`}
               >
                 <option value="all">All versions</option>
@@ -238,7 +248,10 @@ export default function DocGroupsPage() {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
               <input
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search groups..."
                 className={`${inputClassName} pl-9`}
                 aria-label="Search groups"
@@ -253,7 +266,7 @@ export default function DocGroupsPage() {
                 <th className="px-5 py-3 font-semibold">Group</th>
                 <th className="px-5 py-3 font-semibold">Version</th>
                 <th className="px-5 py-3 font-semibold">Parent</th>
-                <th className="px-5 py-3 font-semibold">Contents</th>
+                <th className="px-5 py-3 font-semibold text-center">Sort Order</th>
                 <th className="px-5 py-3 font-semibold">Status</th>
                 <th className="px-5 py-3 text-right font-semibold">Actions</th>
               </tr>
@@ -265,7 +278,7 @@ export default function DocGroupsPage() {
                     Loading groups...
                   </td>
                 </tr>
-              ) : filteredGroups.length === 0 ? (
+              ) : visibleGroups.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-12 text-center text-foreground-muted">
                     {search || versionId !== "all"
@@ -274,7 +287,7 @@ export default function DocGroupsPage() {
                   </td>
                 </tr>
               ) : (
-                filteredGroups.map((group) => {
+                visibleGroups.map((group) => {
                   const GroupIcon = getDocGroupIcon(group.icon);
                   return (
                     <tr key={group.id} className="transition hover:bg-background-alt/60">
@@ -299,8 +312,8 @@ export default function DocGroupsPage() {
                         {groups.find((candidate) => candidate.id === group.parent_id)
                           ?.name ?? "—"}
                       </td>
-                      <td className="px-5 py-4 text-foreground-muted">
-                        {group.docs?.length ?? 0}
+                      <td className="px-5 py-4 text-center text-foreground-muted">
+                        {group.sort_order}
                       </td>
                       <td className="px-5 py-4">
                         <DocsStatus active={group.is_active} />
@@ -319,7 +332,13 @@ export default function DocGroupsPage() {
                             type="button"
                             onClick={() => {
                               if (window.confirm(`Delete "${group.name}"?`)) {
-                                deleteGroup.mutate(group.id);
+                                deleteGroup.mutate(group.id, {
+                                  onSuccess: () => {
+                                    if (visibleGroups.length === 1 && page > 1) {
+                                      setPage((current) => Math.max(1, current - 1));
+                                    }
+                                  },
+                                });
                               }
                             }}
                             aria-label={`Delete ${group.name}`}
@@ -337,13 +356,23 @@ export default function DocGroupsPage() {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          currentPage={pagination.current_page}
+          lastPage={pagination.last_page}
+          total={pagination.total}
+          from={pagination.from}
+          to={pagination.to}
+          onPageChange={setPage}
+          disabled={isFetching}
+          itemLabel="groups"
+        />
       </DocsPanel>
 
       {modalOpen && (
         <DocsModal
           title={editing ? "Edit group" : "Add group"}
           onClose={closeModal}
-          wide
+          wide={false}
         >
           {mutationError && (
             <div className="px-5 pt-4">
@@ -355,18 +384,30 @@ export default function DocGroupsPage() {
             </div>
           )}
           <form onSubmit={submit} className="space-y-4 p-5">
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium">Group name</span>
-              <input
-                name="name"
-                required
-                minLength={3}
-                value={nameSlug.source}
-                onChange={(event) => nameSlug.handleSourceChange(event.target.value)}
-                className={inputClassName}
-              />
-              <DocsFieldError message={fieldErrors.name} />
-            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Group name</span>
+                <input
+                  name="name"
+                  required
+                  value={nameSlug.source}
+                  onChange={(event) => nameSlug.handleSourceChange(event.target.value)}
+                  className={inputClassName}
+                />
+                <DocsFieldError message={fieldErrors.name} />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Slug</span>
+                <input
+                  name="slug"
+                  value={nameSlug.slug}
+                  onChange={(event) => nameSlug.handleSlugChange(event.target.value)}
+                  className={inputClassName}
+                  placeholder="getting-started"
+                />
+                <DocsFieldError message={fieldErrors.slug} />
+              </label>
+            </div>
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">Subtitle</span>
               <input
@@ -397,6 +438,30 @@ export default function DocGroupsPage() {
                 <DocsFieldError message={fieldErrors.doc_version_id} />
               </label>
               <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Sort order</span>
+                <input
+                  name="sort_order"
+                  type="number"
+                  min={0}
+                  defaultValue={editing?.sort_order ?? 0}
+                  className={inputClassName}
+                />
+                <DocsFieldError message={fieldErrors.sort_order} />
+              </label>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Example link</span>
+                <input
+                  name="example_link"
+                  type="url"
+                  defaultValue={editing?.example_link ?? ""}
+                  className={inputClassName}
+                />
+                <DocsFieldError message={fieldErrors.example_link} />
+              </label>
+              <label className="block space-y-1.5">
                 <span className="text-sm font-medium">Parent group</span>
                 <select
                   name="parent_id"
@@ -413,18 +478,6 @@ export default function DocGroupsPage() {
                 <DocsFieldError message={fieldErrors.parent_id} />
               </label>
             </div>
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium">Slug</span>
-              <input
-                name="slug"
-                value={nameSlug.slug}
-                onChange={(event) => nameSlug.handleSlugChange(event.target.value)}
-                className={inputClassName}
-                placeholder="getting-started"
-              />
-              <DocsFieldError message={fieldErrors.slug} />
-            </label>
-
             {/* Sidebar Icon Picker */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -439,7 +492,7 @@ export default function DocGroupsPage() {
                   </button>
                 )}
               </div>
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-10">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
                 {DOC_GROUP_ICON_OPTIONS.map((option) => {
                   const IconComponent = option.icon;
                   const selected = formIcon === option.key;
@@ -533,37 +586,15 @@ export default function DocGroupsPage() {
 
             <div className="space-y-1.5">
               <span className="block text-sm font-medium">Description</span>
-              <RichTextEditor
-                key={`group-description-${editing?.id ?? "new"}`}
-                value={formDescription}
-                onChange={setFormDescription}
-                placeholder="Describe this documentation group..."
+              <textarea
+                name="description"
+                rows={3}
+                defaultValue={editing?.description ?? ""}
+                className={inputClassName}
               />
               <DocsFieldError message={fieldErrors.description} />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block space-y-1.5">
-                <span className="text-sm font-medium">Example link</span>
-                <input
-                  name="example_link"
-                  type="url"
-                  defaultValue={editing?.example_link ?? ""}
-                  className={inputClassName}
-                />
-                <DocsFieldError message={fieldErrors.example_link} />
-              </label>
-              <label className="block space-y-1.5">
-                <span className="text-sm font-medium">Sort order</span>
-                <input
-                  name="sort_order"
-                  type="number"
-                  min={0}
-                  defaultValue={editing?.sort_order ?? 0}
-                  className={inputClassName}
-                />
-                <DocsFieldError message={fieldErrors.sort_order} />
-              </label>
-            </div>
+
             <div className="space-y-1">
               <label className="flex items-center gap-2 text-sm font-medium">
                 <input

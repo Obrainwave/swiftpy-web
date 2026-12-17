@@ -3,11 +3,13 @@ import Link from "next/link";
 
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
+export type Target = "self" | "blank" | "top" | "parent";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   href?: string;
+  target?: Target;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   fullWidth?: boolean;
@@ -37,6 +39,7 @@ export function Button({
   variant = "primary",
   size = "md",
   href,
+  target,
   leftIcon,
   rightIcon,
   fullWidth = false,
@@ -47,13 +50,12 @@ export function Button({
 }: ButtonProps) {
   const baseClasses =
     "inline-flex items-center justify-center rounded-full transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none font-sans";
-  const combinedClasses = `${baseClasses} ${variantStyles[variant]} ${sizeStyles[size]} ${
-    fullWidth ? "w-full" : ""
-  } ${className}`;
+  const combinedClasses = `${baseClasses} ${variantStyles[variant]} ${sizeStyles[size]} ${fullWidth ? "w-full" : ""
+    } ${className}`;
 
   if (href) {
     return (
-      <Link href={href} className={combinedClasses}>
+      <Link href={href} className={combinedClasses} target={target && `_${target}`}>
         {leftIcon && <span className="inline-flex shrink-0">{leftIcon}</span>}
         <span>{children}</span>
         {rightIcon && <span className="inline-flex shrink-0">{rightIcon}</span>}

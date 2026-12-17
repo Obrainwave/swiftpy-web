@@ -202,8 +202,6 @@ export default function DocsClient(props: UseDocOptions) {
             items={currentDoc.toc}
             activeId={activeHeadingId}
             onSelectHeading={setActiveHeadingId}
-            onExplainPage={handleExplainPage}
-            explainDisabled={!isAuthInitialized || !assistantAvailable}
           />
         </div>
       </div>

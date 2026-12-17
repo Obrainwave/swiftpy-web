@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import {
@@ -10,21 +10,33 @@ import {
   DocsStatus,
   inputClassName,
 } from "../components/DocsUi";
-import { useContents, useGroups, useVersions } from "../hooks";
+import { PaginationBar } from "@/app/components/utils/PaginationBar";
+import { useGroups, usePaginatedContents, useVersions } from "../hooks";
+import useContentStore from "../stores/content.store";
+import { GradientButton } from "@/app/components/utils";
 
 export default function DocContentsPage() {
+  const search = useContentStore((state) => state.search);
+  const versionId = useContentStore((state) => state.versionId);
+  const groupId = useContentStore((state) => state.groupId);
+  const setSearch = useContentStore((state) => state.setSearch);
+  const setVersionId = useContentStore((state) => state.setVersionId);
+  const setGroupId = useContentStore((state) => state.setGroupId);
+  const [page, setPage] = useState(1);
   const {
-    contents,
+    contents: visibleContents,
+    pagination,
     isLoading,
+    isFetching,
     error,
+    deleteContent,
+  } = usePaginatedContents({
+    page,
+    perPage: 20,
     search,
     versionId,
     groupId,
-    setSearch,
-    setVersionId,
-    setGroupId,
-    deleteContent,
-  } = useContents();
+  });
   const {
     groups,
     isLoading: groupsLoading,
@@ -41,29 +53,11 @@ export default function DocContentsPage() {
       ? groups
       : groups.filter((group) => group.doc_version_id === Number(versionId));
 
-  const filteredContents = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return contents.filter((content) => {
-      const group = groups.find(
-        (candidate) => candidate.id === content.doc_group_id,
-      );
-      const matchesVersion =
-        versionId === "all" ||
-        (group?.doc_version_id ?? content.doc_version_id) === Number(versionId);
-      const matchesGroup =
-        groupId === "all" || content.doc_group_id === Number(groupId);
-      const matchesSearch = `${content.title} ${content.slug} ${content.content}`
-        .toLowerCase()
-        .includes(term);
-      return matchesVersion && matchesGroup && matchesSearch;
-    });
-  }, [contents, groupId, groups, search, versionId]);
-
   return (
     <div className="mx-auto max-w-7xl space-y-5">
       <DocsPageHeader
-        title="Documentation contents"
-        description="Write and maintain the pages in your documentation."
+        title="Documentation Contents"
+        description="Organize documentation into versioned sections and topics."
         action={
           groups.length === 0 ? (
             <button
@@ -75,13 +69,17 @@ export default function DocContentsPage() {
               Add content
             </button>
           ) : (
-            <Link
+            <GradientButton
+              size="sm"
+              rounded="sm"
               href="/admin/docs/contents/create"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90"
+              className="flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90"
             >
-              <Plus className="h-4 w-4" />
-              Add content
-            </Link>
+              <div className="flex items-center justify-center gap-1">
+                <Plus className="h-4 w-4" />
+                <span>Add Content</span>
+              </div>
+            </GradientButton>
           )
         }
       />
@@ -127,14 +125,17 @@ export default function DocContentsPage() {
             <div>
               <h2 className="font-semibold text-foreground">All content</h2>
               <p className="mt-0.5 text-xs text-foreground-muted">
-                {filteredContents.length} shown · {contents.length} total
+                {visibleContents.length} shown · {pagination.total} total
               </p>
             </div>
             <label className="relative block w-full sm:max-w-xs">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
               <input
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search content..."
                 className={`${inputClassName} pl-9`}
                 aria-label="Search documentation content"
@@ -146,7 +147,10 @@ export default function DocContentsPage() {
               <span className="sr-only">Filter by version</span>
               <select
                 value={versionId}
-                onChange={(event) => setVersionId(event.target.value)}
+                onChange={(event) => {
+                  setVersionId(event.target.value);
+                  setPage(1);
+                }}
                 className={inputClassName}
               >
                 <option value="all">All versions</option>
@@ -161,7 +165,10 @@ export default function DocContentsPage() {
               <span className="sr-only">Filter by group</span>
               <select
                 value={groupId}
-                onChange={(event) => setGroupId(event.target.value)}
+                onChange={(event) => {
+                  setGroupId(event.target.value);
+                  setPage(1);
+                }}
                 className={inputClassName}
               >
                 <option value="all">All groups</option>
@@ -181,6 +188,7 @@ export default function DocContentsPage() {
                 <th className="px-5 py-3 font-semibold">Page</th>
                 <th className="px-5 py-3 font-semibold">Version</th>
                 <th className="px-5 py-3 font-semibold">Group</th>
+                <th className="px-5 py-3 font-semibold text-center">Sort Order</th>
                 <th className="px-5 py-3 font-semibold">Status</th>
                 <th className="px-5 py-3 text-right font-semibold">Actions</th>
               </tr>
@@ -189,16 +197,16 @@ export default function DocContentsPage() {
               {isLoading || groupsLoading || versionsLoading ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="px-5 py-12 text-center text-foreground-muted"
                   >
                     Loading content...
                   </td>
                 </tr>
-              ) : filteredContents.length === 0 ? (
+              ) : visibleContents.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="px-5 py-12 text-center text-foreground-muted"
                   >
                     {search || versionId !== "all" || groupId !== "all"
@@ -207,13 +215,17 @@ export default function DocContentsPage() {
                   </td>
                 </tr>
               ) : (
-                filteredContents.map((content) => {
-                  const group = groups.find(
-                    (candidate) => candidate.id === content.doc_group_id,
-                  );
-                  const version = versions.find(
-                    (candidate) => candidate.id === content.doc_version_id,
-                  );
+                visibleContents.map((content) => {
+                  const group =
+                    content.group ??
+                    groups.find(
+                      (candidate) => candidate.id === content.doc_group_id,
+                    );
+                  const version =
+                    content.version ??
+                    versions.find(
+                      (candidate) => candidate.id === content.doc_version_id,
+                    );
                   return (
                     <tr
                       key={content.id}
@@ -240,6 +252,9 @@ export default function DocContentsPage() {
                       <td className="px-5 py-4 text-foreground-muted">
                         {group?.name ?? "—"}
                       </td>
+                      <td className="px-5 py-4 text-foreground-muted text-center">
+                        {content.sort_order}
+                      </td>
                       <td className="px-5 py-4">
                         <DocsStatus active={content.is_active} />
                       </td>
@@ -256,7 +271,13 @@ export default function DocContentsPage() {
                             type="button"
                             onClick={() => {
                               if (window.confirm(`Delete "${content.title}"?`)) {
-                                deleteContent.mutate(content.id);
+                                deleteContent.mutate(content.id, {
+                                  onSuccess: () => {
+                                    if (visibleContents.length === 1 && page > 1) {
+                                      setPage((current) => Math.max(1, current - 1));
+                                    }
+                                  },
+                                });
                               }
                             }}
                             aria-label={`Delete ${content.title}`}
@@ -274,6 +295,16 @@ export default function DocContentsPage() {
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          currentPage={pagination.current_page}
+          lastPage={pagination.last_page}
+          total={pagination.total}
+          from={pagination.from}
+          to={pagination.to}
+          onPageChange={setPage}
+          disabled={isFetching}
+          itemLabel="contents"
+        />
       </DocsPanel>
     </div>
   );
